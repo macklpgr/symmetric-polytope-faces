@@ -1,0 +1,1027 @@
+--- a/Funk/BoundaryEventPartition.lean
++++ b/Funk/BoundaryEventPartition.lean
+@@ -1,3 +1,4 @@
++-- Adapted locally for Lean 4.37.1 and Mathlib v4.37.1 for this project.
+ import Funk.BoundaryInterpolation
+ import Funk.CanonicalBasisFamily
+ 
+@@ -99,7 +100,6 @@
+       ⋃ b : Fin n → Bool, basisBoundaryEvent τ b (fun i => rows (s i))
+         (basisFeasibleRegion τ rows s b) := by
+   filter_upwards [lensBoundaryRows_ae_frontier n hτ0 hτ1] with z hz
+-  apply propext
+   simp only [mem_iUnion]
+   constructor
+   · intro he
+--- a/Funk/BranchProbability.lean
++++ b/Funk/BranchProbability.lean
+@@ -1,3 +1,4 @@
++-- Adapted locally for Lean 4.37.1 and Mathlib v4.37.1 for this project.
+ import Funk.BranchDensity
+ import Funk.IntervalNormalization
+ import Mathlib.MeasureTheory.Measure.WithDensity
+@@ -29,7 +30,7 @@
+ theorem continuousOn_branchDensity {τ ε : ℝ} (hτ₀ : 0 < τ) (hτ₁ : τ < 1)
+     (hε : ε = 1 ∨ ε = -1) : ContinuousOn (branchDensity τ ε) (Icc (-1) 1) := by
+   unfold branchDensity
+-  apply continuousOn_const.div
++  refine (continuousOn_const (c := τ)).div (g := fun t => 4 * Real.artanh τ * (1 - ε * τ * t)) ?_ ?_
+   · fun_prop
+   · intro t ht
+     exact mul_ne_zero (mul_ne_zero (by norm_num) (Real.artanh_pos ⟨hτ₀, hτ₁⟩).ne')
+--- a/Funk/CollisionNull.lean
++++ b/Funk/CollisionNull.lean
+@@ -1,3 +1,4 @@
++-- Adapted locally for Lean 4.37.1 and Mathlib v4.37.1 for this project.
+ import Funk.CollisionCurvature
+ import Funk.CoordinateSliceNull
+ import Mathlib.Analysis.Calculus.FDeriv.Measurable
+@@ -20,10 +21,8 @@
+   have h1 : MeasurableSet {t : Space n | ∀ k, t k ∈ Ioo (-1) 1} := by
+     rw [ofPred_forall]
+     exact MeasurableSet.iInter (fun k => measurableSet_Ioo.preimage (measurable_pi_apply k))
+-  apply h1.inter
+-  apply measurableSet_Ioo.preimage
+-  unfold dotProduct
+-  fun_prop
++  exact h1.inter (measurableSet_Ioo.preimage
++    (show Measurable (dotProduct coeff) by unfold dotProduct; fun_prop))
+ 
+ theorem measurable_lensBranchProfileSlope (τ : ℝ) (b : Bool) :
+     Measurable (lensBranchProfileSlope τ b) := by
+--- a/Funk/CollisionResidual.lean
++++ b/Funk/CollisionResidual.lean
+@@ -1,3 +1,4 @@
++-- Adapted locally for Lean 4.37.1 and Mathlib v4.37.1 for this project.
+ import Funk.IrredundantDirections
+ import Funk.LensBranchCurvature
+ 
+@@ -89,8 +90,8 @@
+     (σ : Bool) (coeff : Space n) : Measurable (branchCollisionResidual τ b σ coeff) := by
+   unfold branchCollisionResidual dotProduct
+   apply Measurable.sub
+-  · exact Finset.measurable_sum _ (fun i _ =>
+-      measurable_const.mul ((measurable_lensBranchProfile τ (b i)).comp (measurable_pi_apply i)))
++  · exact Finset.measurable_sum (f := fun i => fun t : Space n => coeff i * lensBranchProfile τ (b i) (t i))
++      Finset.univ (fun i _ => measurable_const.mul ((measurable_lensBranchProfile τ (b i)).comp (measurable_pi_apply i)))
+   · apply (measurable_lensBranchProfile τ σ).comp
+     fun_prop
+ 
+--- a/Funk/ConvexFunk.lean
++++ b/Funk/ConvexFunk.lean
+@@ -1,3 +1,4 @@
++-- Adapted locally for Lean 4.37.1 and Mathlib v4.37.1 for this project.
+ import Funk.FunkComparison
+ import Funk.PolytopeApproximation
+ import Funk.PolytopeFunk
+@@ -16,8 +17,8 @@
+     ContinuousAt (fun σ : ℝ =>
+       ENNReal.ofReal ((4 * Real.artanh σ) ^ n / (n.factorial : ℝ))) τ := by
+   have hq : ContinuousAt (fun σ : ℝ => (1 + σ) / (1 - σ)) τ :=
+-    (continuousAt_const.add continuousAt_id).div
+-      (continuousAt_const.sub continuousAt_id) (by linarith)
++    ((continuousAt_const (y := (1 : ℝ))).add continuousAt_id).div
++      ((continuousAt_const (y := (1 : ℝ))).sub continuousAt_id) (show 1 - τ ≠ 0 by linarith)
+   have hpos : 0 < (1 + τ) / (1 - τ) := div_pos (by linarith) (by linarith)
+   have ha : ContinuousAt Real.artanh τ := by
+     exact hq.sqrt.log (Real.sqrt_pos.mpr hpos).ne'
+--- a/Funk/FaceChainCover.lean
++++ b/Funk/FaceChainCover.lean
+@@ -1,3 +1,4 @@
++-- Adapted locally for Lean 4.37.1 and Mathlib v4.37.1 for this project.
+ import Funk.RelativeBoundaryFaces
+ import Funk.FacetPyramidCover
+ 
+@@ -41,7 +42,7 @@
+     this _ F rfl hn x hx
+   intro d
+   induction d using Nat.strong_induction_on with
+-  | h d ih =>
++  | ind d ih =>
+     intro F hd hn x hx
+     by_cases hxc : x = faceInteriorPoint F
+     · refine ⟨{F}, ⟨?_, ?_⟩, by simp, ?_, ?_⟩
+@@ -96,7 +97,7 @@
+ theorem volume_chainSimplex_zero_of_card_le {n : ℕ} {P : Set (Space n)}
+     (s : Finset (PolytopeFace P)) (hs : s.card ≤ n) : volume (chainSimplex s) = 0 := by
+   have hA : affineSpan ℝ (faceInteriorPoint '' (s : Set (PolytopeFace P))) ≠ ⊤ :=
+-    affineSpan_image_ne_top_of_encard_le_finrank ℝ s.finite_toSet
++    affineSpan_image_ne_top_of_encard_le_finrank ℝ
+       (by simpa only [Set.encard_coe_eq_coe_finsetCard, Module.finrank_fin_fun] using (show (s.card : ℕ∞) ≤ n from by exact_mod_cast hs))
+       faceInteriorPoint
+   exact measure_mono_null (convexHull_subset_affineSpan (𝕜 := ℝ) _)
+--- a/Funk/LensBoundary.lean
++++ b/Funk/LensBoundary.lean
+@@ -1,3 +1,4 @@
++-- Adapted locally for Lean 4.37.1 and Mathlib v4.37.1 for this project.
+ import Funk.LensAnalytic
+ import Mathlib.Analysis.Calculus.UniformLimitsDeriv
+ import Mathlib.MeasureTheory.Integral.CircleIntegral
+@@ -49,10 +50,11 @@
+     ContinuousAt Complex.arctan z := by
+   have hc : ContinuousAt arctanCayley z := by
+     unfold arctanCayley
+-    exact (continuousAt_const.add (continuousAt_id.mul continuousAt_const)).div
+-      (continuousAt_const.sub (continuousAt_id.mul continuousAt_const))
+-      (arctanCayley_den_ne_zero hz)
+-  exact continuousAt_const.mul (hc.clog (arctanCayley_mem_slitPlane hz))
++    have hu : ContinuousAt (fun t : ℂ => 1+t*Complex.I) z := by fun_prop
++    have hv : ContinuousAt (fun t : ℂ => 1-t*Complex.I) z := by fun_prop
++    exact hu.div hv (arctanCayley_den_ne_zero hz)
++  change ContinuousAt (fun t => -Complex.I / 2 * Complex.log (arctanCayley t)) z
++  exact (continuousAt_const (y := -Complex.I / 2)).mul (hc.clog (arctanCayley_mem_slitPlane hz))
+ 
+ /-- The constant forcing term on the open right semicircle.  The two points
+ `±I` are deliberately excluded by the strict real-part hypothesis. -/
+--- a/Funk/LensMassMinorIntegral.lean
++++ b/Funk/LensMassMinorIntegral.lean
+@@ -1,3 +1,4 @@
++-- Adapted locally for Lean 4.37.1 and Mathlib v4.37.1 for this project.
+ import Funk.LensPowerMinorSum
+ import Mathlib.MeasureTheory.Integral.IntegrableOn
+ 
+@@ -50,7 +51,7 @@
+       (volume.restrict (lensComplexDomain τ rows ∩ {z | lensPowerEnergy τ rows k z < 1})) :=
+   (ENNReal.continuous_ofReal.comp_continuousOn
+     (lensPower_minorDensity_continuousOn hτ0 hτ1 rows k s)).mono
+-      (fun _ hz => hz.1) |>.aemeasurable (lensPower_massSublevel_measurableSet hτ0 hτ1 rows k)
++      (Set.inter_subset_left (t := {z | lensPowerEnergy τ rows k z < 1})) |>.aemeasurable (lensPower_massSublevel_measurableSet hτ0 hτ1 rows k)
+ 
+ /-- Exact finite sum for the actual mass, using the existing unsigned basis indices. -/
+ theorem lensPower_massIntegral_eq_unsigned_minor_integrals {n m : ℕ} {τ : ℝ}
+--- a/Funk/LensRadialContraction.lean
++++ b/Funk/LensRadialContraction.lean
+@@ -1,3 +1,4 @@
++-- Adapted locally for Lean 4.37.1 and Mathlib v4.37.1 for this project.
+ import Funk.LensPowerLeading
+ import Mathlib.Analysis.Complex.Schwarz
+ import Mathlib.Analysis.Complex.RealDeriv
+@@ -32,9 +33,12 @@
+   have hd : DifferentiableOn ℂ h (ball 0 1) := by
+     intro z hz
+     apply DifferentiableAt.differentiableWithinAt
+-    exact ((tiltedLensInverse_analyticOnNhd hτ0 hτ1 _ (hm z hz)).differentiableAt).comp z
+-      (((tiltedLens_diffContOnCl τ).differentiableOn.differentiableAt
+-        (isOpen_ball.mem_nhds hz)).const_mul (s : ℂ))
++    have hin : DifferentiableAt ℂ (fun z => (s : ℂ) * tiltedLens τ z) z :=
++      ((tiltedLens_diffContOnCl τ).differentiableOn.differentiableAt
++        (isOpen_ball.mem_nhds hz)).const_mul (s : ℂ)
++    have hout := (tiltedLensInverse_analyticOnNhd hτ0 hτ1 _ (hm z hz)).differentiableAt
++    exact DifferentiableAt.comp (f := fun z => (s : ℂ) * tiltedLens τ z)
++      (g := tiltedLensInverse τ) z hout hin
+   have hmaps : MapsTo h (ball 0 1) (closedBall 0 1) := fun z hz =>
+     ball_subset_closedBall (tiltedLensInverse_mem_ball hτ0 hτ1 (hm z hz))
+   exact Complex.norm_le_norm_of_mapsTo_ball hd hmaps
+--- a/Funk/PoweredSimplexVolume.lean
++++ b/Funk/PoweredSimplexVolume.lean
+@@ -1,3 +1,4 @@
++-- Adapted locally for Lean 4.37.1 and Mathlib v4.37.1 for this project.
+ import Funk.SimplexVolume
+ import Funk.StripNull
+ 
+@@ -58,7 +59,6 @@
+ theorem positivePoweredSimplex_ae_eq_solid (n : ℕ) :
+     positivePoweredSimplex n =ᵐ[volume] solidSimplex n 1 := by
+   filter_upwards [ae_coordinates_nonzero n, ae_total_coordinate_ne_one n] with t ht hs
+-  apply propext
+   constructor
+   · exact fun h => positivePoweredSimplex_subset_solid n h
+   · intro h
+--- a/OAI/Analysis/Mahler/AngularIntegrals.lean
++++ b/OAI/Analysis/Mahler/AngularIntegrals.lean
+@@ -1,3 +1,4 @@
++-- Adapted locally for Lean 4.37.1 and Mathlib v4.37.1 for this project.
+ import OAI.Analysis.Mahler.AngularGeometry
+ import Mathlib.MeasureTheory.Integral.IntervalIntegral.FundThmCalculus
+ import Mathlib.Analysis.SpecialFunctions.Trigonometric.Bounds
+@@ -67,7 +68,7 @@
+     ((continuous_B r).intervalIntegrable 0 d)
+     ((continuous_const.mul continuous_id : Continuous (fun θ : ℝ => c*θ)).intervalIntegrable 0 d)
+     (fun θ (hθ : θ ∈ Icc 0 d) => B_le_linear hr hr1 ⟨hθ.1, hθ.2.trans hd.2⟩)
+-  simp only [Pi.mul_apply] at hle
++  change (∫ θ in (0 : ℝ)..d, B r θ) ≤ (∫ θ in (0 : ℝ)..d, c*θ) at hle
+   rw [integral_B hr hr1, Q_zero, hi] at hle
+   change (F (r : ℂ)).re - Q r d ≤ c*d^2/2 at hle
+   have he : c*d^2/2 = 4*r*d^2/(Real.pi^2*(1-r^2)) := by dsimp [c]; ring
+--- a/OAI/Analysis/Mahler/ConformalInverse.lean
++++ b/OAI/Analysis/Mahler/ConformalInverse.lean
+@@ -1,3 +1,4 @@
++-- Adapted locally for Lean 4.37.1 and Mathlib v4.37.1 for this project.
+ import OAI.Analysis.Mahler.ConformalInjectivity
+ import OAI.Analysis.Mahler.AngularStrip
+ import Mathlib.Analysis.Complex.CauchyIntegral
+@@ -29,7 +30,7 @@
+ lemma hasStrictDerivAt_F {w : ℂ} (hw : w ∈ ball (0 : ℂ) 1) :
+     HasStrictDerivAt F (deriv F w) w :=
+   ((differentiableOn_F.analyticAt (isOpen_ball.mem_nhds hw)).contDiffAt (n := 1)).hasStrictDerivAt
+-    (by norm_num)
++    (differentiableOn_F.differentiableAt (isOpen_ball.mem_nhds hw)).hasDerivAt (by norm_num)
+ 
+ theorem isOpen_Omega : IsOpen Omega := by
+   apply isOpen_iff_mem_nhds.mpr
+--- a/OAI/Analysis/Mahler/ConformalSeries.lean
++++ b/OAI/Analysis/Mahler/ConformalSeries.lean
+@@ -1,3 +1,4 @@
++-- Adapted locally for Lean 4.37.1 and Mathlib v4.37.1 for this project.
+ import Mathlib.Analysis.Calculus.SmoothSeries
+ import Mathlib.Analysis.Calculus.Deriv.Slope
+ import Mathlib.Analysis.Calculus.MeanValue
+@@ -11,6 +12,7 @@
+ import Mathlib.Tactic.Ring
+ 
+ namespace OAI
++set_option maxHeartbeats 1500000
+ 
+ /-! The conformal series and its logarithmic derivative. -/
+ 
+@@ -51,7 +53,6 @@
+   convert hd using 1
+   simp only [Nat.add_sub_cancel, pow_one]
+   field_simp [odd_cast_ne k]
+-  exact (mul_div_cancel_right₀ _ (odd_cast_ne k)).symm
+ 
+ lemma term_deriv_two (k : ℕ) (w : ℂ) :
+     HasDerivAt (term 2 k) (w^(2*k) / ((2*k+1 : ℕ) : ℂ)) w := by
+@@ -74,7 +75,8 @@
+   have hu : Summable (fun k : ℕ => r^(2*k)) := by
+     exact (summable_geometric_of_lt_one hr0.le hr).comp_injective
+       (by intro a b h; omega)
+-  exact hasDerivAt_tsum_of_isPreconnected hu isOpen_ball
++  exact hasDerivAt_tsum_of_isPreconnected (g := term 2)
++    (g' := fun k : ℕ => fun z : ℂ => z^(2*k) / ((2*k+1 : ℕ) : ℂ)) hu isOpen_ball
+     (convex_ball (0 : ℂ) r).isPreconnected
+     (fun k z _ => term_deriv_two k z)
+     (fun k z hz => derivative_bound k hr0.le (by simpa using hz))
+@@ -88,7 +90,8 @@
+   have hu : Summable (fun k : ℕ => r^(2*k)) :=
+     (summable_geometric_of_lt_one hr0.le hr).comp_injective (by intro a b h; omega)
+   have hd : HasDerivAt H (∑' k : ℕ, w^(2*k)) w :=
+-    hasDerivAt_tsum_of_isPreconnected hu isOpen_ball
++    hasDerivAt_tsum_of_isPreconnected (g := term 1)
++      (g' := fun k : ℕ => fun z : ℂ => z^(2*k)) hu isOpen_ball
+       (convex_ball (0 : ℂ) r).isPreconnected
+       (fun k z _ => term_deriv_one k z)
+       (fun k z hz => by
+--- a/OAI/Analysis/Mahler/ContinuousWedge.lean
++++ b/OAI/Analysis/Mahler/ContinuousWedge.lean
+@@ -1,3 +1,4 @@
++-- Adapted locally for Lean 4.37.1 and Mathlib v4.37.1 for this project.
+ import OAI.Analysis.Mahler.WedgeCalculus
+ import Mathlib.Analysis.Normed.Module.Alternating.Basic
+ import Mathlib.LinearAlgebra.Multilinear.FiniteDimensional
+@@ -41,13 +42,13 @@
+ 
+ instance finiteDimensional_continuousAlternatingMap [FiniteDimensional ℝ E] :
+     FiniteDimensional ℝ (E [⋀^ι]→L[ℝ] ℂ) := by
+-  let L : (E [⋀^ι]→L[ℝ] ℂ) →ₗ[ℝ] MultilinearMap ℝ (fun _ : ι => E) ℂ :=
++  let L : (E [⋀^ι]→L[ℝ] ℂ) →ₗ[ℝ] MultilinearMap (RingHom.id ℝ) (fun _ : ι => E) ℂ :=
+     { toFun := fun a => a.toAlternatingMap.toMultilinearMap
+       map_add' := fun _ _ => rfl
+       map_smul' := fun _ _ => rfl }
+   exact FiniteDimensional.of_injective L (fun a b h => by
+     ext v
+-    exact congrArg (fun c : MultilinearMap ℝ (fun _ : ι => E) ℂ => c v) h)
++    exact congrArg (fun c : MultilinearMap (RingHom.id ℝ) (fun _ : ι => E) ℂ => c v) h)
+ 
+ lemma continuousWedge_add_left (a a' : E [⋀^ι]→L[ℝ] ℂ) (b : E [⋀^κ]→L[ℝ] ℂ) :
+     continuousWedge (a+a') b = continuousWedge a b + continuousWedge a' b := by
+--- a/OAI/Analysis/Mahler/CoordinateAnnulus.lean
++++ b/OAI/Analysis/Mahler/CoordinateAnnulus.lean
+@@ -1,7 +1,9 @@
++-- Adapted locally for Lean 4.37.1 and Mathlib v4.37.1 for this project.
+ import OAI.Analysis.Mahler.CoordinateBall
+ import Mathlib.Tactic.Ring
+ 
+ namespace OAI
++set_option maxHeartbeats 1500000
+ 
+ noncomputable section
+ open Set MeasureTheory
+--- a/OAI/Analysis/Mahler/CoordinateSphere.lean
++++ b/OAI/Analysis/Mahler/CoordinateSphere.lean
+@@ -1,3 +1,4 @@
++-- Adapted locally for Lean 4.37.1 and Mathlib v4.37.1 for this project.
+ import OAI.Analysis.Mahler.ShellRegularity
+ 
+ namespace OAI
+@@ -45,7 +46,6 @@
+   have hae : ∀ᵐ x : Fin (n+1) → ℝ ∂volume, x ∉ {x | radiusSq x = a^2} :=
+     (ae_iff).2 (by simpa using volume_coordSphere (n := n) a)
+   filter_upwards [hae] with x hx
+-  apply propext
+   change (radiusSq x < R^2 ∧ ¬radiusSq x < a^2) ↔
+     (radiusSq x < R^2 ∧ ¬radiusSq x ≤ a^2)
+   have hn : radiusSq x ≠ a^2 := hx
+--- a/OAI/Analysis/Mahler/ExactFormCoordinates.lean
++++ b/OAI/Analysis/Mahler/ExactFormCoordinates.lean
+@@ -1,3 +1,4 @@
++-- Adapted locally for Lean 4.37.1 and Mathlib v4.37.1 for this project.
+ import OAI.Analysis.Mahler.SphereVolumeOrientation
+ import OAI.Analysis.Mahler.SphereTransport
+ import OAI.Analysis.Mahler.FormStokes
+@@ -76,7 +77,7 @@
+   exact (realFormCLM _ q).contDiff.comp_contDiffOn
+     ((ContinuousAlternatingMap.compContinuousLinearMapCLM
+       (fluxCoordinates k).toContinuousLinearMap).contDiff.comp_contDiffOn
+-      (h.comp (fluxCoordinates k).contDiff.contDiffOn (fun _ hx => hx)))
++      (h.comp (fluxCoordinates k).contDiff.contDiffOn (Set.mapsTo_preimage _ _)))
+ 
+ /-- Naturality for the actual fixed linear coordinates, requiring only a
+ first derivative of eta. The coordinate map itself is smooth. -/
+--- a/OAI/Analysis/Mahler/ExteriorAlternatization.lean
++++ b/OAI/Analysis/Mahler/ExteriorAlternatization.lean
+@@ -1,3 +1,4 @@
++-- Adapted locally for Lean 4.37.1 and Mathlib v4.37.1 for this project.
+ import Mathlib.LinearAlgebra.Alternating.Uncurry.Fin
+ import Mathlib.LinearAlgebra.Complex.Module
+ import Mathlib.GroupTheory.Perm.Fin
+@@ -69,7 +70,7 @@
+ variable {E : Type*} [AddCommGroup E] [Module ℝ E]
+ 
+ def rawUncurry {n : ℕ} (D : E →ₗ[ℝ] E [⋀^Fin n]→ₗ[ℝ] ℂ) :
+-    MultilinearMap ℝ (fun _ : Fin (n+1) => E) ℂ :=
++    MultilinearMap (RingHom.id ℝ) (fun _ : Fin (n+1) => E) ℂ :=
+   LinearMap.uncurryLeft
+     { toFun := fun v => (D v).toMultilinearMap
+       map_add' := fun _ _ => by ext w; simp
+@@ -104,7 +105,7 @@
+ /-- General expansion: alternating all slots of an uncurried multilinear
+ map is the signed sum of the alternatizations in its trailing slots. -/
+ theorem alternatization_uncurryLeft_apply {n : ℕ}
+-    (D : E →ₗ[ℝ] MultilinearMap ℝ (fun _ : Fin n => E) ℂ) (v : Fin (n+1) → E) :
++    (D : E →ₗ[ℝ] MultilinearMap (RingHom.id ℝ) (fun _ : Fin n => E) ℂ) (v : Fin (n+1) → E) :
+     D.uncurryLeft.alternatization v =
+       ∑ p : Fin (n+1), (-1 : ℤ)^p.val • (D (v p)).alternatization (p.removeNth v) := by
+   rw [MultilinearMap.alternatization_apply]
+--- a/OAI/Analysis/Mahler/HolomorphicRegularity.lean
++++ b/OAI/Analysis/Mahler/HolomorphicRegularity.lean
+@@ -1,9 +1,11 @@
++-- Adapted locally for Lean 4.37.1 and Mathlib v4.37.1 for this project.
+ import Mathlib.Analysis.Complex.Schwarz
+ import Mathlib.Analysis.Calculus.ParametricIntervalIntegral
+ import Mathlib.Analysis.Calculus.FDeriv.Measurable
+ import Mathlib.Analysis.Calculus.ContDiff.FiniteDimension
+ 
+ namespace OAI
++set_option maxHeartbeats 1500000
+ 
+ open Complex Set Metric Filter MeasureTheory
+ open scoped Topology Interval
+--- a/OAI/Analysis/Mahler/LevelFace.lean
++++ b/OAI/Analysis/Mahler/LevelFace.lean
+@@ -1,3 +1,4 @@
++-- Adapted locally for Lean 4.37.1 and Mathlib v4.37.1 for this project.
+ import OAI.Analysis.Mahler.RegularChartStokes
+ import OAI.Analysis.Mahler.DCRegularity
+ 
+@@ -18,7 +19,7 @@
+   constructor
+   · simpa [coordinateFace] using (contDiff_const (c := R) : ContDiff ℝ 2 (fun _ : Fin n → ℝ => R))
+   · intro j
+-    simpa [coordinateFace] using (contDiff_apply ℝ ℝ j : ContDiff ℝ 2 (fun y : Fin n → ℝ => y j))
++    simpa [coordinateFace] using (contDiff_apply ℝ (fun _ : Fin n => ℝ) j : ContDiff ℝ 2 (fun y : Fin n → ℝ => y j))
+ 
+ def faceLinear {n : ℕ} (k : Fin (n+1)) : (Fin n → ℝ) →L[ℝ] (Fin (n+1) → ℝ) :=
+   ContinuousLinearMap.pi (k.insertNth (0 : (Fin n → ℝ) →L[ℝ] ℝ)
+--- a/OAI/Analysis/Mahler/LogScalarJet.lean
++++ b/OAI/Analysis/Mahler/LogScalarJet.lean
+@@ -1,3 +1,4 @@
++-- Adapted locally for Lean 4.37.1 and Mathlib v4.37.1 for this project.
+ import OAI.Analysis.Mahler.LogUniform
+ import Mathlib.Analysis.Calculus.FDeriv.Mul
+ import Mathlib.Analysis.Calculus.FDeriv.Congr
+@@ -10,6 +11,13 @@
+ open scoped Topology
+ 
+ namespace SymmetricMahler
++
++private theorem continuous_smulRight_local {X E F : Type*} [TopologicalSpace X]
++    [NormedAddCommGroup E] [NormedSpace ℝ E] [NormedAddCommGroup F] [NormedSpace ℝ F]
++    {f : X → E →L[ℝ] ℝ} {g : X → F} (hf : Continuous f) (hg : Continuous g) :
++    Continuous (fun x => (f x).smulRight (g x)) :=
++  ((StrongDual.smulRightL ℝ E F).continuous.comp hf).clm_apply hg
++
+ noncomputable section
+ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
+ 
+@@ -87,8 +95,8 @@
+     have hpb : Continuous (fun q : ℝ × (E →L[ℝ] ℝ) × (E →L[ℝ] (E →L[ℝ] ℝ)) => q.2.2) :=
+       continuous_snd.comp continuous_snd
+     exact ((hv.inv₀ hn).smul hpb).add
+-      (((smulRightL ℝ E (E →L[ℝ] ℝ)).continuous.comp
+-        ((((hv.pow 2).inv₀ (fun q => pow_ne_zero _ (hn q))).neg).smul hpa)).clm_apply hpa)
++      (continuous_smulRight_local
++        ((((hv.pow 2).inv₀ (fun q => pow_ne_zero _ (hn q))).neg).smul hpa) hpa)
+   have h1 := uniform_comp_of_compact (E := ℝ × (E →L[ℝ] ℝ) × (E →L[ℝ] (E →L[ℝ] ℝ))) (H := E →L[ℝ] ℝ) hK hcont hq hg1
+   have h2 := uniform_comp_of_compact (E := ℝ × (E →L[ℝ] ℝ) × (E →L[ℝ] (E →L[ℝ] ℝ))) (H := E →L[ℝ] (E →L[ℝ] ℝ)) hK hcont hq hg2
+   refine ⟨⟨c, hc, huc⟩, ?_, ?_, ?_⟩
+--- a/OAI/Analysis/Mahler/NormSquareJet.lean
++++ b/OAI/Analysis/Mahler/NormSquareJet.lean
+@@ -1,3 +1,4 @@
++-- Adapted locally for Lean 4.37.1 and Mathlib v4.37.1 for this project.
+ import OAI.Analysis.Mahler.LogJet
+ import Mathlib.Analysis.Calculus.FDeriv.Congr
+ 
+@@ -6,6 +7,13 @@
+ open Set Filter ContinuousLinearMap
+ open scoped Topology
+ namespace SymmetricMahler
++
++private theorem continuous_smulRight_local {X E F : Type*} [TopologicalSpace X]
++    [NormedAddCommGroup E] [NormedSpace ℝ E] [NormedAddCommGroup F] [NormedSpace ℝ F]
++    {f : X → E →L[ℝ] ℝ} {g : X → F} (hf : Continuous f) (hg : Continuous g) :
++    Continuous (fun x => (f x).smulRight (g x)) :=
++  ((StrongDual.smulRightL ℝ E F).continuous.comp hf).clm_apply hg
++
+ noncomputable section
+ variable {E J : Type*} [NormedAddCommGroup E] [NormedSpace ℂ E] [NormedSpace ℝ E]
+     [IsScalarTower ℝ ℂ E] [Fintype J]
+@@ -60,8 +68,8 @@
+     have hpb := (compL ℝ E (E →L[ℂ] ℂ) (E →L[ℝ] ℝ) (projectD p)).continuous.comp
+       ((restrictScalarsL ℂ E (E →L[ℂ] ℂ) ℝ ℝ).continuous.comp hb)
+     exact ((continuous_const.mul (p.continuous.comp hv)).smul hpb).add
+-      (((smulRightL ℝ E (E →L[ℝ] ℝ)).continuous.comp
+-        ((continuous_const (y := (2 : ℝ))).smul hpa)).clm_apply hpa)
++      (continuous_smulRight_local
++        ((continuous_const (y := (2 : ℝ))).smul hpa) hpa)
+   exact (hp Complex.reCLM).add (hp Complex.imCLM)
+ 
+ lemma hasFDerivAt_sumNormSq {f : J → E → ℂ} {a : J → E →L[ℂ] ℂ} {x : E}
+--- a/OAI/Analysis/Mahler/OrientedChartIntegral.lean
++++ b/OAI/Analysis/Mahler/OrientedChartIntegral.lean
+@@ -1,3 +1,4 @@
++-- Adapted locally for Lean 4.37.1 and Mathlib v4.37.1 for this project.
+ import OAI.Analysis.Mahler.ChartStokes
+ import Mathlib.MeasureTheory.Function.Jacobian
+ import Mathlib.LinearAlgebra.Determinant
+@@ -81,7 +82,7 @@
+   · have hn : ∀ᶠ y in 𝓝 x, f y < 0 := hf.preimage_mem_nhds (isOpen_Iio.mem_nhds hneg)
+     filter_upwards [hn] with y hy
+     simp [jacobianOrientation, not_le.mpr hy, not_le.mpr hneg]
+-  · have hn : ∀ᶠ y in 𝓝 x, 0 < f y := hf.preimage_mem_nhds (isOpen_Ioi.mem_nhds hpos)
++  · have hn : ∀ᶠ y in 𝓝 x, 0 < f y := hf.preimage_mem_nhds (isOpen_Ioi.mem_nhds (Set.mem_Ioi.mpr hpos))
+     filter_upwards [hn] with y hy
+     simp [jacobianOrientation, hy.le, hpos.le]
+ 
+--- a/OAI/Analysis/Mahler/PlanarIntegralRegularity.lean
++++ b/OAI/Analysis/Mahler/PlanarIntegralRegularity.lean
+@@ -1,3 +1,4 @@
++-- Adapted locally for Lean 4.37.1 and Mathlib v4.37.1 for this project.
+ import OAI.Analysis.Mahler.PlanarDensity
+ import OAI.Analysis.Mahler.CompactIntegral
+ 
+@@ -10,9 +11,9 @@
+ /-- The fixed-interval parametrization of the entire vertical segment. -/
+ def segmentPoint (p : ℂ × ℝ) : ℂ := (p.1.re : ℂ) + (p.2 * p.1.im : ℝ) * I
+ 
+-def segmentParameterDomain : Set (ℂ × ℝ) := segmentPoint ⁻¹' MahlerConformal.Omega
++noncomputable def segmentParameterDomain : Set (ℂ × ℝ) := segmentPoint ⁻¹' MahlerConformal.Omega
+ 
+-def planarSegmentDomain : Set ℂ := CompactIntegral.tube segmentParameterDomain
++noncomputable def planarSegmentDomain : Set ℂ := CompactIntegral.tube segmentParameterDomain
+ 
+ lemma contDiff_segmentPoint : ContDiff ℝ ∞ segmentPoint := by
+   exact (Complex.ofRealCLM.contDiff.comp (Complex.reCLM.contDiff.comp contDiff_fst)).add
+--- a/OAI/Analysis/Mahler/PrimitiveRegularity.lean
++++ b/OAI/Analysis/Mahler/PrimitiveRegularity.lean
+@@ -1,3 +1,4 @@
++-- Adapted locally for Lean 4.37.1 and Mathlib v4.37.1 for this project.
+ import OAI.Analysis.Mahler.HomogeneousSmoothForms
+ import OAI.Analysis.Mahler.WedgeDecomposition
+ 
+@@ -49,9 +50,11 @@
+     {a : X → E [⋀^ι]→ₗ[ℝ] ℂ} {x : X} (s : ℕ)
+     (ha : ∀ v, ContDiffAt ℝ s (fun y => a y v) x) :
+     ContDiffAt ℝ s (fun y => bundleFiniteForm b (a y)) x := by
++  unfold bundleFiniteForm
+   apply ContDiffAt.sum
+   intro q hq
+-  exact ((ha _).div_const _).smul contDiffAt_const
++  exact ((ha (b ∘ q)).div_const ((Fintype.card ι).factorial : ℂ)).smul
++    (contDiffAt_const (c := basisVolumeContinuous b q))
+ 
+ omit [FiniteDimensional ℝ E] in
+ lemma contDiffAt_wedge_eval [FiniteDimensional ℝ E] {a : X → E [⋀^ι]→ₗ[ℝ] ℂ}
+--- a/OAI/Analysis/Mahler/PunctureCutoff.lean
++++ b/OAI/Analysis/Mahler/PunctureCutoff.lean
+@@ -1,3 +1,4 @@
++-- Adapted locally for Lean 4.37.1 and Mathlib v4.37.1 for this project.
+ import OAI.Analysis.Mahler.RegularChartStokes
+ import OAI.Analysis.Mahler.PuncturedBallStokes
+ 
+@@ -87,7 +88,6 @@
+   have hae : ∀ᵐ x : Fin (n+1) → ℝ, x ∉ {x | radiusSq x = r^2} :=
+     ae_iff.mpr (by simpa using volume_coordSphere (n := n) r)
+   filter_upwards [hae] with x hx
+-  apply propext
+   change radiusSq x ≤ r^2 ↔ radiusSq x < r^2
+   exact (lt_iff_le_and_ne.trans (and_iff_left hx)).symm
+ 
+--- a/OAI/Analysis/Mahler/RawAlternatingCalculus.lean
++++ b/OAI/Analysis/Mahler/RawAlternatingCalculus.lean
+@@ -1,3 +1,4 @@
++-- Adapted locally for Lean 4.37.1 and Mathlib v4.37.1 for this project.
+ import OAI.Analysis.Mahler.RawExteriorPower
+ 
+ namespace OAI
+@@ -10,7 +11,7 @@
+ 
+ /-- Full alternatization commutes with any explicit slot identification. -/
+ theorem raw_alternatization_reindex
+-    (a : MultilinearMap ℝ (fun _ : ι => E) ℂ) (e : ι ≃ κ) :
++    (a : MultilinearMap (RingHom.id ℝ) (fun _ : ι => E) ℂ) (e : ι ≃ κ) :
+     (a.domDomCongr e).alternatization = a.alternatization.domDomCongr e := by
+   ext v
+   rw [MultilinearMap.alternatization_apply]
+@@ -23,7 +24,7 @@
+ 
+ /-- A symmetric pair of raw slots contributes zero to an exterior form. -/
+ theorem raw_alternatization_zero_of_swap
+-    (a : MultilinearMap ℝ (fun _ : ι => E) ℂ) {i j : ι} (hij : i ≠ j)
++    (a : MultilinearMap (RingHom.id ℝ) (fun _ : ι => E) ℂ) {i j : ι} (hij : i ≠ j)
+     (h : a.domDomCongr (Equiv.swap i j) = a) : a.alternatization = 0 := by
+   have he := raw_alternatization_reindex a (Equiv.swap i j)
+   rw [h, AlternatingMap.domDomCongr_perm, Equiv.Perm.sign_swap hij] at he
+--- a/OAI/Analysis/Mahler/RawAlternationDerivative.lean
++++ b/OAI/Analysis/Mahler/RawAlternationDerivative.lean
+@@ -1,3 +1,4 @@
++-- Adapted locally for Lean 4.37.1 and Mathlib v4.37.1 for this project.
+ import OAI.Analysis.Mahler.RawCoefficientDerivative
+ import Mathlib.Analysis.Calculus.DifferentialForm.Basic
+ 
+@@ -12,18 +13,18 @@
+   {ι : Type*} [Fintype ι] [DecidableEq ι]
+ 
+ def rawAlternatedCoefficientDerivative
+-    (D : E →ₗ[ℝ] MultilinearMap ℝ (fun _ : ι => E) ℂ) (v : ι → E) : E →L[ℝ] ℂ :=
++    (D : E →ₗ[ℝ] MultilinearMap (RingHom.id ℝ) (fun _ : ι => E) ℂ) (v : ι → E) : E →L[ℝ] ℂ :=
+   ∑ σ : Equiv.Perm ι, Equiv.Perm.sign σ • rawCoefficientDerivative D (v ∘ σ)
+ 
+ lemma rawAlternatedCoefficientDerivative_apply
+-    (D : E →ₗ[ℝ] MultilinearMap ℝ (fun _ : ι => E) ℂ) (v : ι → E) (w : E) :
++    (D : E →ₗ[ℝ] MultilinearMap (RingHom.id ℝ) (fun _ : ι => E) ℂ) (v : ι → E) (w : E) :
+     rawAlternatedCoefficientDerivative D v w = (D w).alternatization v := by
+   simp [rawAlternatedCoefficientDerivative, MultilinearMap.alternatization_apply,
+     MultilinearMap.domDomCongr_apply, Function.comp_def]
+ 
+ theorem HasRawFDerivAt.alternatization
+-    {a : E → MultilinearMap ℝ (fun _ : ι => E) ℂ}
+-    {D : E →ₗ[ℝ] MultilinearMap ℝ (fun _ : ι => E) ℂ} {x : E}
++    {a : E → MultilinearMap (RingHom.id ℝ) (fun _ : ι => E) ℂ}
++    {D : E →ₗ[ℝ] MultilinearMap (RingHom.id ℝ) (fun _ : ι => E) ℂ} {x : E}
+     (ha : HasRawFDerivAt a D x) (v : ι → E) :
+     HasFDerivAt (fun y => (a y).alternatization v)
+       (rawAlternatedCoefficientDerivative D v) x := by
+@@ -40,8 +41,8 @@
+ alternatization is full alternatization of its raw coefficient derivative.
+ The normalization is exactly the exterior derivative, with no factor. -/
+ theorem extDeriv_of_raw_alternatization {n : ℕ}
+-    {a : E → MultilinearMap ℝ (fun _ : Fin n => E) ℂ}
+-    {D : E →ₗ[ℝ] MultilinearMap ℝ (fun _ : Fin n => E) ℂ}
++    {a : E → MultilinearMap (RingHom.id ℝ) (fun _ : Fin n => E) ℂ}
++    {D : E →ₗ[ℝ] MultilinearMap (RingHom.id ℝ) (fun _ : Fin n => E) ℂ}
+     {ω : E → E [⋀^Fin n]→L[ℝ] ℂ} {x : E}
+     (hω : DifferentiableAt ℝ ω x)
+     (heq : ∀ᶠ y in 𝓝 x, (ω y).toAlternatingMap = (a y).alternatization)
+--- a/OAI/Analysis/Mahler/RawClosedPower.lean
++++ b/OAI/Analysis/Mahler/RawClosedPower.lean
+@@ -1,3 +1,4 @@
++-- Adapted locally for Lean 4.37.1 and Mathlib v4.37.1 for this project.
+ import OAI.Analysis.Mahler.RawClosedProduct
+ 
+ namespace OAI
+@@ -6,16 +7,16 @@
+ noncomputable section
+ variable {E : Type*} [AddCommGroup E] [Module ℝ E]
+ 
+-def rawPowerVariation (B : MultilinearMap ℝ (fun _ : Fin 2 => E) ℂ)
+-    (DB : E →ₗ[ℝ] MultilinearMap ℝ (fun _ : Fin 2 => E) ℂ) :
+-    (k : ℕ) → E →ₗ[ℝ] MultilinearMap ℝ (fun _ : WedgePowerSlots k => E) ℂ
++def rawPowerVariation (B : MultilinearMap (RingHom.id ℝ) (fun _ : Fin 2 => E) ℂ)
++    (DB : E →ₗ[ℝ] MultilinearMap (RingHom.id ℝ) (fun _ : Fin 2 => E) ℂ) :
++    (k : ℕ) → E →ₗ[ℝ] MultilinearMap (RingHom.id ℝ) (fun _ : WedgePowerSlots k => E) ℂ
+   | 0 => 0
+   | k+1 => rawProductVariation B DB (rawPower B k) (rawPowerVariation B DB k)
+ 
+ /-- All derivative placements in the k-fold product vanish after
+ alternation when the actual two-form derivative is closed. -/
+-theorem rawPowerVariation_closed (B : MultilinearMap ℝ (fun _ : Fin 2 => E) ℂ)
+-    (DB : E →ₗ[ℝ] MultilinearMap ℝ (fun _ : Fin 2 => E) ℂ)
++theorem rawPowerVariation_closed (B : MultilinearMap (RingHom.id ℝ) (fun _ : Fin 2 => E) ℂ)
++    (DB : E →ₗ[ℝ] MultilinearMap (RingHom.id ℝ) (fun _ : Fin 2 => E) ℂ)
+     (hB : (rawPrefix DB).alternatization = 0) (k : ℕ) :
+     (rawPrefix (rawPowerVariation B DB k)).alternatization = 0 := by
+   induction k with
+@@ -30,7 +31,7 @@
+ 
+ /-- The uncurried derivative of a covector field, before alternation. -/
+ def rawCovectorVariation (Da : E →ₗ[ℝ] E →ₗ[ℝ] ℂ) :
+-    E →ₗ[ℝ] MultilinearMap ℝ (fun _ : Fin 1 => E) ℂ where
++    E →ₗ[ℝ] MultilinearMap (RingHom.id ℝ) (fun _ : Fin 1 => E) ℂ where
+   toFun v := rawCovector (Da v)
+   map_add' v w := by ext z; simp
+   map_smul' r v := by ext z; simp
+@@ -39,8 +40,8 @@
+ all right-factor contributions proved zero and the surviving order explicit. -/
+ theorem rawBoundaryVariation_closed (a : E →ₗ[ℝ] ℂ)
+     (Da : E →ₗ[ℝ] E →ₗ[ℝ] ℂ)
+-    (B : MultilinearMap ℝ (fun _ : Fin 2 => E) ℂ)
+-    (DB : E →ₗ[ℝ] MultilinearMap ℝ (fun _ : Fin 2 => E) ℂ)
++    (B : MultilinearMap (RingHom.id ℝ) (fun _ : Fin 2 => E) ℂ)
++    (DB : E →ₗ[ℝ] MultilinearMap (RingHom.id ℝ) (fun _ : Fin 2 => E) ℂ)
+     (hB : (rawPrefix DB).alternatization = 0) (k : ℕ) :
+     (rawPrefix (rawProductVariation (rawCovector a) (rawCovectorVariation Da)
+       (rawPower B k) (rawPowerVariation B DB k))).alternatization =
+--- a/OAI/Analysis/Mahler/RawClosedProduct.lean
++++ b/OAI/Analysis/Mahler/RawClosedProduct.lean
+@@ -1,3 +1,4 @@
++-- Adapted locally for Lean 4.37.1 and Mathlib v4.37.1 for this project.
+ import OAI.Analysis.Mahler.RawAlternatingCalculus
+ 
+ namespace OAI
+@@ -16,20 +17,20 @@
+   simpa only [zero_smul] using wedge_smul_right (0 : ℂ) a (0 : E [⋀^κ]→ₗ[ℝ] ℂ)
+ 
+ /-- Adjoin the actual directional derivative as the first raw slot. -/
+-def rawPrefix (D : E →ₗ[ℝ] MultilinearMap ℝ (fun _ : ι => E) ℂ) :
+-    MultilinearMap ℝ (fun _ : Fin 1 ⊕ ι => E) ℂ :=
+-  (MultilinearMap.ofSubsingleton ℝ E _ (0 : Fin 1) D).uncurrySum
++def rawPrefix (D : E →ₗ[ℝ] MultilinearMap (RingHom.id ℝ) (fun _ : ι => E) ℂ) :
++    MultilinearMap (RingHom.id ℝ) (fun _ : Fin 1 ⊕ ι => E) ℂ :=
++  (MultilinearMap.ofSubsingleton (RingHom.id ℝ) E _ (0 : Fin 1) D).uncurrySum
+ 
+ omit [Fintype ι] [DecidableEq ι] in
+-@[simp] lemma rawPrefix_apply [Fintype ι] [DecidableEq ι] (D : E →ₗ[ℝ] MultilinearMap ℝ (fun _ : ι => E) ℂ)
++@[simp] lemma rawPrefix_apply [Fintype ι] [DecidableEq ι] (D : E →ₗ[ℝ] MultilinearMap (RingHom.id ℝ) (fun _ : ι => E) ℂ)
+     (v : Fin 1 ⊕ ι → E) :
+     rawPrefix D v = D (v (Sum.inl 0)) (fun i => v (Sum.inr i)) := rfl
+ 
+-def rawProductVariation (a : MultilinearMap ℝ (fun _ : ι => E) ℂ)
+-    (Da : E →ₗ[ℝ] MultilinearMap ℝ (fun _ : ι => E) ℂ)
+-    (b : MultilinearMap ℝ (fun _ : κ => E) ℂ)
+-    (Db : E →ₗ[ℝ] MultilinearMap ℝ (fun _ : κ => E) ℂ) :
+-    E →ₗ[ℝ] MultilinearMap ℝ (fun _ : ι ⊕ κ => E) ℂ where
++def rawProductVariation (a : MultilinearMap (RingHom.id ℝ) (fun _ : ι => E) ℂ)
++    (Da : E →ₗ[ℝ] MultilinearMap (RingHom.id ℝ) (fun _ : ι => E) ℂ)
++    (b : MultilinearMap (RingHom.id ℝ) (fun _ : κ => E) ℂ)
++    (Db : E →ₗ[ℝ] MultilinearMap (RingHom.id ℝ) (fun _ : κ => E) ℂ) :
++    E →ₗ[ℝ] MultilinearMap (RingHom.id ℝ) (fun _ : ι ⊕ κ => E) ℂ where
+   toFun v := rawProduct (Da v) b + rawProduct a (Db v)
+   map_add' v w := by ext z; simp [rawProduct_apply]; ring
+   map_smul' r v := by ext z; simp [rawProduct_apply]; ring
+@@ -43,10 +44,10 @@
+ 
+ omit [Fintype ι] [Fintype κ] [DecidableEq ι] [DecidableEq κ] in
+ /-- Every product-rule term, with its explicit slot placement. -/
+-theorem rawPrefix_productVariation [Fintype ι] [Fintype κ] [DecidableEq ι] [DecidableEq κ] (a : MultilinearMap ℝ (fun _ : ι => E) ℂ)
+-    (Da : E →ₗ[ℝ] MultilinearMap ℝ (fun _ : ι => E) ℂ)
+-    (b : MultilinearMap ℝ (fun _ : κ => E) ℂ)
+-    (Db : E →ₗ[ℝ] MultilinearMap ℝ (fun _ : κ => E) ℂ) :
++theorem rawPrefix_productVariation [Fintype ι] [Fintype κ] [DecidableEq ι] [DecidableEq κ] (a : MultilinearMap (RingHom.id ℝ) (fun _ : ι => E) ℂ)
++    (Da : E →ₗ[ℝ] MultilinearMap (RingHom.id ℝ) (fun _ : ι => E) ℂ)
++    (b : MultilinearMap (RingHom.id ℝ) (fun _ : κ => E) ℂ)
++    (Db : E →ₗ[ℝ] MultilinearMap (RingHom.id ℝ) (fun _ : κ => E) ℂ) :
+     rawPrefix (rawProductVariation a Da b Db) =
+       (rawProduct (rawPrefix Da) b).domDomCongr (Equiv.sumAssoc (Fin 1) ι κ) +
+       (rawProduct a (rawPrefix Db)).domDomCongr (rawMoveDerivative ι κ) := by
+@@ -56,10 +57,10 @@
+ /-- If both factors are closed after alternation, their full product-rule
+ variation is closed. This retains both placement terms before cancelling. -/
+ theorem rawPrefix_productVariation_closed
+-    (a : MultilinearMap ℝ (fun _ : ι => E) ℂ)
+-    (Da : E →ₗ[ℝ] MultilinearMap ℝ (fun _ : ι => E) ℂ)
+-    (b : MultilinearMap ℝ (fun _ : κ => E) ℂ)
+-    (Db : E →ₗ[ℝ] MultilinearMap ℝ (fun _ : κ => E) ℂ)
++    (a : MultilinearMap (RingHom.id ℝ) (fun _ : ι => E) ℂ)
++    (Da : E →ₗ[ℝ] MultilinearMap (RingHom.id ℝ) (fun _ : ι => E) ℂ)
++    (b : MultilinearMap (RingHom.id ℝ) (fun _ : κ => E) ℂ)
++    (Db : E →ₗ[ℝ] MultilinearMap (RingHom.id ℝ) (fun _ : κ => E) ℂ)
+     (ha : (rawPrefix Da).alternatization = 0)
+     (hb : (rawPrefix Db).alternatization = 0) :
+     (rawPrefix (rawProductVariation a Da b Db)).alternatization = 0 := by
+@@ -71,10 +72,10 @@
+ /-- If only the right factor is closed, the entire derivative is exactly
+ the left-factor term, with its reassociation shown. -/
+ theorem rawPrefix_productVariation_right_closed
+-    (a : MultilinearMap ℝ (fun _ : ι => E) ℂ)
+-    (Da : E →ₗ[ℝ] MultilinearMap ℝ (fun _ : ι => E) ℂ)
+-    (b : MultilinearMap ℝ (fun _ : κ => E) ℂ)
+-    (Db : E →ₗ[ℝ] MultilinearMap ℝ (fun _ : κ => E) ℂ)
++    (a : MultilinearMap (RingHom.id ℝ) (fun _ : ι => E) ℂ)
++    (Da : E →ₗ[ℝ] MultilinearMap (RingHom.id ℝ) (fun _ : ι => E) ℂ)
++    (b : MultilinearMap (RingHom.id ℝ) (fun _ : κ => E) ℂ)
++    (Db : E →ₗ[ℝ] MultilinearMap (RingHom.id ℝ) (fun _ : κ => E) ℂ)
+     (hb : (rawPrefix Db).alternatization = 0) :
+     (rawPrefix (rawProductVariation a Da b Db)).alternatization =
+       (wedge (rawPrefix Da).alternatization b.alternatization).domDomCongr
+--- a/OAI/Analysis/Mahler/RawCoefficientDerivative.lean
++++ b/OAI/Analysis/Mahler/RawCoefficientDerivative.lean
+@@ -1,3 +1,4 @@
++-- Adapted locally for Lean 4.37.1 and Mathlib v4.37.1 for this project.
+ import OAI.Analysis.Mahler.RawClosedPower
+ import Mathlib.Analysis.Calculus.FDeriv.Mul
+ import Mathlib.Analysis.Calculus.FDeriv.Add
+@@ -10,7 +11,7 @@
+ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
+   {ι κ : Type*} [Fintype ι] [Fintype κ] [DecidableEq ι] [DecidableEq κ]
+ 
+-def rawCoefficientDerivative (D : E →ₗ[ℝ] MultilinearMap ℝ (fun _ : ι => E) ℂ)
++def rawCoefficientDerivative (D : E →ₗ[ℝ] MultilinearMap (RingHom.id ℝ) (fun _ : ι => E) ℂ)
+     (v : ι → E) : E →L[ℝ] ℂ := LinearMap.toContinuousLinearMap
+   { toFun w := D w v
+     map_add' w z := by simp
+@@ -18,20 +19,20 @@
+ 
+ omit [Fintype ι] [DecidableEq ι] in
+ @[simp] lemma rawCoefficientDerivative_apply [Fintype ι] [DecidableEq ι]
+-    (D : E →ₗ[ℝ] MultilinearMap ℝ (fun _ : ι => E) ℂ) (v : ι → E) (w : E) :
++    (D : E →ₗ[ℝ] MultilinearMap (RingHom.id ℝ) (fun _ : ι => E) ℂ) (v : ι → E) (w : E) :
+     rawCoefficientDerivative D v w = D w v := rfl
+ 
+ /-- A coefficientwise derivative records actual HasFDerivAt proofs for
+ all tuples. It adds no differentiability or exterior-calculus assumptions. -/
+-def HasRawFDerivAt (a : E → MultilinearMap ℝ (fun _ : ι => E) ℂ)
+-    (D : E →ₗ[ℝ] MultilinearMap ℝ (fun _ : ι => E) ℂ) (x : E) : Prop :=
++def HasRawFDerivAt (a : E → MultilinearMap (RingHom.id ℝ) (fun _ : ι => E) ℂ)
++    (D : E →ₗ[ℝ] MultilinearMap (RingHom.id ℝ) (fun _ : ι => E) ℂ) (x : E) : Prop :=
+   ∀ v, HasFDerivAt (fun y => a y v) (rawCoefficientDerivative D v) x
+ 
+ omit [Fintype ι] [Fintype κ] [DecidableEq ι] [DecidableEq κ] in
+-theorem HasRawFDerivAt.product [Fintype ι] [Fintype κ] [DecidableEq ι] [DecidableEq κ] {a : E → MultilinearMap ℝ (fun _ : ι => E) ℂ}
+-    {Da : E →ₗ[ℝ] MultilinearMap ℝ (fun _ : ι => E) ℂ}
+-    {b : E → MultilinearMap ℝ (fun _ : κ => E) ℂ}
+-    {Db : E →ₗ[ℝ] MultilinearMap ℝ (fun _ : κ => E) ℂ} {x : E}
++theorem HasRawFDerivAt.product [Fintype ι] [Fintype κ] [DecidableEq ι] [DecidableEq κ] {a : E → MultilinearMap (RingHom.id ℝ) (fun _ : ι => E) ℂ}
++    {Da : E →ₗ[ℝ] MultilinearMap (RingHom.id ℝ) (fun _ : ι => E) ℂ}
++    {b : E → MultilinearMap (RingHom.id ℝ) (fun _ : κ => E) ℂ}
++    {Db : E →ₗ[ℝ] MultilinearMap (RingHom.id ℝ) (fun _ : κ => E) ℂ} {x : E}
+     (ha : HasRawFDerivAt a Da x) (hb : HasRawFDerivAt b Db x) :
+     HasRawFDerivAt (fun y => rawProduct (a y) (b y))
+       (rawProductVariation (a x) Da (b x) Db) x := by
+@@ -43,8 +44,8 @@
+     smul_eq_mul]
+   ring
+ 
+-theorem HasRawFDerivAt.power {B : E → MultilinearMap ℝ (fun _ : Fin 2 => E) ℂ}
+-    {DB : E →ₗ[ℝ] MultilinearMap ℝ (fun _ : Fin 2 => E) ℂ} {x : E}
++theorem HasRawFDerivAt.power {B : E → MultilinearMap (RingHom.id ℝ) (fun _ : Fin 2 => E) ℂ}
++    {DB : E →ₗ[ℝ] MultilinearMap (RingHom.id ℝ) (fun _ : Fin 2 => E) ℂ} {x : E}
+     (hB : HasRawFDerivAt B DB x) (k : ℕ) :
+     HasRawFDerivAt (fun y => rawPower (B y) k) (rawPowerVariation (B x) DB k) x := by
+   induction k with
+--- a/OAI/Analysis/Mahler/RawExteriorPower.lean
++++ b/OAI/Analysis/Mahler/RawExteriorPower.lean
+@@ -1,3 +1,4 @@
++-- Adapted locally for Lean 4.37.1 and Mathlib v4.37.1 for this project.
+ import OAI.Analysis.Mahler.ExteriorAlternatization
+ import OAI.Analysis.Mahler.WedgeAlgebra
+ 
+@@ -11,32 +12,32 @@
+   {ι κ : Type*} [Fintype ι] [Fintype κ] [DecidableEq ι] [DecidableEq κ]
+ 
+ /-- Tensor product of scalar multilinear forms before alternatization. -/
+-def rawProduct (a : MultilinearMap ℝ (fun _ : ι => E) ℂ)
+-    (b : MultilinearMap ℝ (fun _ : κ => E) ℂ) :
+-    MultilinearMap ℝ (fun _ : ι ⊕ κ => E) ℂ :=
++def rawProduct (a : MultilinearMap (RingHom.id ℝ) (fun _ : ι => E) ℂ)
++    (b : MultilinearMap (RingHom.id ℝ) (fun _ : κ => E) ℂ) :
++    MultilinearMap (RingHom.id ℝ) (fun _ : ι ⊕ κ => E) ℂ :=
+   (LinearMap.mul' ℝ ℂ).compMultilinearMap (a.domCoprod b)
+ 
+ omit [Fintype ι] [Fintype κ] [DecidableEq ι] [DecidableEq κ] in
+-@[simp] lemma rawProduct_apply [Fintype ι] [Fintype κ] [DecidableEq ι] [DecidableEq κ] (a : MultilinearMap ℝ (fun _ : ι => E) ℂ)
+-    (b : MultilinearMap ℝ (fun _ : κ => E) ℂ) (v : ι ⊕ κ → E) :
++@[simp] lemma rawProduct_apply [Fintype ι] [Fintype κ] [DecidableEq ι] [DecidableEq κ] (a : MultilinearMap (RingHom.id ℝ) (fun _ : ι => E) ℂ)
++    (b : MultilinearMap (RingHom.id ℝ) (fun _ : κ => E) ℂ) (v : ι ⊕ κ → E) :
+     rawProduct a b v = a (fun i => v (Sum.inl i)) * b (fun i => v (Sum.inr i)) := rfl
+ 
+ /-- The actual shuffle normalization is exactly full alternatization of a
+ raw tensor product; no factorial is silently inserted. -/
+-theorem rawProduct_alternatization (a : MultilinearMap ℝ (fun _ : ι => E) ℂ)
+-    (b : MultilinearMap ℝ (fun _ : κ => E) ℂ) :
++theorem rawProduct_alternatization (a : MultilinearMap (RingHom.id ℝ) (fun _ : ι => E) ℂ)
++    (b : MultilinearMap (RingHom.id ℝ) (fun _ : κ => E) ℂ) :
+     (rawProduct a b).alternatization = wedge a.alternatization b.alternatization := by
+   unfold rawProduct wedge
+   rw [← MultilinearMap.domCoprod_alternization,
+     ← LinearMap.compMultilinearMap_alternatization]
+ 
+ /-- The raw ordered product of k bilinear factors. -/
+-def rawPower (B : MultilinearMap ℝ (fun _ : Fin 2 => E) ℂ) :
+-    (k : ℕ) → MultilinearMap ℝ (fun _ : WedgePowerSlots k => E) ℂ
+-  | 0 => MultilinearMap.constOfIsEmpty ℝ (fun _ : Fin 0 => E) (1 : ℂ)
++def rawPower (B : MultilinearMap (RingHom.id ℝ) (fun _ : Fin 2 => E) ℂ) :
++    (k : ℕ) → MultilinearMap (RingHom.id ℝ) (fun _ : WedgePowerSlots k => E) ℂ
++  | 0 => MultilinearMap.constOfIsEmpty (RingHom.id ℝ) (fun _ : Fin 0 => E) (1 : ℂ)
+   | k+1 => rawProduct B (rawPower B k)
+ 
+-theorem rawPower_alternatization (B : MultilinearMap ℝ (fun _ : Fin 2 => E) ℂ) (k : ℕ) :
++theorem rawPower_alternatization (B : MultilinearMap (RingHom.id ℝ) (fun _ : Fin 2 => E) ℂ) (k : ℕ) :
+     (rawPower B k).alternatization = wedgePower B.alternatization k := by
+   induction k with
+   | zero =>
+@@ -51,8 +52,8 @@
+     rw [rawProduct_alternatization, ih]
+     rfl
+ 
+-def rawCovector (a : E →ₗ[ℝ] ℂ) : MultilinearMap ℝ (fun _ : Fin 1 => E) ℂ :=
+-  MultilinearMap.ofSubsingleton ℝ E ℂ (0 : Fin 1) a
++def rawCovector (a : E →ₗ[ℝ] ℂ) : MultilinearMap (RingHom.id ℝ) (fun _ : Fin 1 => E) ℂ :=
++  MultilinearMap.ofSubsingleton (RingHom.id ℝ) E ℂ (0 : Fin 1) a
+ 
+ @[simp] lemma rawCovector_apply (a : E →ₗ[ℝ] ℂ) (v : Fin 1 → E) : rawCovector a v = a (v 0) := rfl
+ 
+@@ -61,12 +62,12 @@
+   ext v
+   simp [MultilinearMap.alternatization_apply, MultilinearMap.domDomCongr_apply]
+ 
+-def rawBoundary (a : E →ₗ[ℝ] ℂ) (B : MultilinearMap ℝ (fun _ : Fin 2 => E) ℂ) (k : ℕ) :
+-    MultilinearMap ℝ (fun _ : Fin 1 ⊕ WedgePowerSlots k => E) ℂ :=
++def rawBoundary (a : E →ₗ[ℝ] ℂ) (B : MultilinearMap (RingHom.id ℝ) (fun _ : Fin 2 => E) ℂ) (k : ℕ) :
++    MultilinearMap (RingHom.id ℝ) (fun _ : Fin 1 ⊕ WedgePowerSlots k => E) ℂ :=
+   rawProduct (rawCovector a) (rawPower B k)
+ 
+ theorem rawBoundary_alternatization (a : E →ₗ[ℝ] ℂ)
+-    (B : MultilinearMap ℝ (fun _ : Fin 2 => E) ℂ) (k : ℕ) :
++    (B : MultilinearMap (RingHom.id ℝ) (fun _ : Fin 2 => E) ℂ) (k : ℕ) :
+     (rawBoundary a B k).alternatization =
+       wedge (AlternatingMap.ofSubsingleton ℝ E ℂ (0 : Fin 1) a)
+         (wedgePower B.alternatization k) := by
+--- a/OAI/Analysis/Mahler/RawReindexedDerivative.lean
++++ b/OAI/Analysis/Mahler/RawReindexedDerivative.lean
+@@ -1,3 +1,4 @@
++-- Adapted locally for Lean 4.37.1 and Mathlib v4.37.1 for this project.
+ import OAI.Analysis.Mahler.RawAlternationDerivative
+ 
+ namespace OAI
+@@ -24,16 +25,16 @@
+   simp [rawFrontFin]
+ 
+ def rawReindexDerivative {n : ℕ} (e : ι ≃ Fin n)
+-    (D : E →ₗ[ℝ] MultilinearMap ℝ (fun _ : ι => E) ℂ) :
+-    E →ₗ[ℝ] MultilinearMap ℝ (fun _ : Fin n => E) ℂ where
++    (D : E →ₗ[ℝ] MultilinearMap (RingHom.id ℝ) (fun _ : ι => E) ℂ) :
++    E →ₗ[ℝ] MultilinearMap (RingHom.id ℝ) (fun _ : Fin n => E) ℂ where
+   toFun w := (D w).domDomCongr e
+   map_add' w z := by ext v; simp [MultilinearMap.domDomCongr_apply]
+   map_smul' r w := by ext v; simp [MultilinearMap.domDomCongr_apply]
+ 
+ omit [Fintype ι] [DecidableEq ι] in
+ lemma HasRawFDerivAt.reindex [Fintype ι] [DecidableEq ι] {n : ℕ} (e : ι ≃ Fin n)
+-    {a : E → MultilinearMap ℝ (fun _ : ι => E) ℂ}
+-    {D : E →ₗ[ℝ] MultilinearMap ℝ (fun _ : ι => E) ℂ} {x : E}
++    {a : E → MultilinearMap (RingHom.id ℝ) (fun _ : ι => E) ℂ}
++    {D : E →ₗ[ℝ] MultilinearMap (RingHom.id ℝ) (fun _ : ι => E) ℂ} {x : E}
+     (ha : HasRawFDerivAt a D x) :
+     HasRawFDerivAt (fun y => (a y).domDomCongr e) (rawReindexDerivative e D) x := by
+   intro v
+@@ -41,7 +42,7 @@
+ 
+ omit [FiniteDimensional ℝ E] [Fintype ι] [DecidableEq ι] in
+ lemma rawPrefix_uncurry_reindex [FiniteDimensional ℝ E] [Fintype ι] [DecidableEq ι] {n : ℕ} (e : ι ≃ Fin n)
+-    (D : E →ₗ[ℝ] MultilinearMap ℝ (fun _ : ι => E) ℂ) :
++    (D : E →ₗ[ℝ] MultilinearMap (RingHom.id ℝ) (fun _ : ι => E) ℂ) :
+     (rawPrefix D).domDomCongr ((Equiv.sumCongr (Equiv.refl (Fin 1)) e).trans (rawFrontFin n)) =
+       (rawReindexDerivative e D).uncurryLeft := by
+   ext v
+@@ -55,8 +56,8 @@
+ /-- Exterior differentiation with an arbitrary explicit ordering of raw
+ slots, retaining the order of the distinguished derivative slot. -/
+ theorem extDeriv_of_reindexed_raw {n : ℕ} (e : ι ≃ Fin n)
+-    {a : E → MultilinearMap ℝ (fun _ : ι => E) ℂ}
+-    {D : E →ₗ[ℝ] MultilinearMap ℝ (fun _ : ι => E) ℂ}
++    {a : E → MultilinearMap (RingHom.id ℝ) (fun _ : ι => E) ℂ}
++    {D : E →ₗ[ℝ] MultilinearMap (RingHom.id ℝ) (fun _ : ι => E) ℂ}
+     {ω : E → E [⋀^Fin n]→L[ℝ] ℂ} {x : E}
+     (hω : DifferentiableAt ℝ ω x)
+     (heq : ∀ᶠ y in 𝓝 x, (ω y).toAlternatingMap = (a y).alternatization.domDomCongr e)
+--- a/OAI/Analysis/Mahler/RegularLevelCharts.lean
++++ b/OAI/Analysis/Mahler/RegularLevelCharts.lean
+@@ -1,3 +1,4 @@
++-- Adapted locally for Lean 4.37.1 and Mathlib v4.37.1 for this project.
+ import Mathlib.Analysis.Calculus.InverseFunctionTheorem.ContDiff
+ import Mathlib.Analysis.Normed.Module.FiniteDimension
+ import Mathlib.Analysis.Calculus.FDeriv.Pi
+@@ -83,7 +84,7 @@
+   intro i
+   by_cases hi : i = k
+   · subst i; simpa [levelCoordinates] using hg
+-  · simpa [levelCoordinates, hi] using (contDiffAt_apply ℝ ℝ i (f := x))
++  · simpa [levelCoordinates, hi] using (contDiffAt_apply ℝ (fun _ : Fin d => ℝ) i (f := x))
+ 
+ /-- A genuine C2 chart flattening a regular level. No boundary decomposition is assumed. -/
+ theorem exists_regular_level_chart {d : ℕ} {g : (Fin d → ℝ) → ℝ}
+--- a/OAI/Analysis/Mahler/SourceRadiusFlux.lean
++++ b/OAI/Analysis/Mahler/SourceRadiusFlux.lean
+@@ -1,8 +1,10 @@
++-- Adapted locally for Lean 4.37.1 and Mathlib v4.37.1 for this project.
+ import OAI.Analysis.Mahler.SourceFluxCoordinates
+ import OAI.Analysis.Mahler.SphereDensityBridge
+ import OAI.Analysis.Mahler.SphereRadius
+ 
+ namespace OAI
++set_option maxHeartbeats 1000000
+ 
+ noncomputable section
+ open Set Metric MeasureTheory Filter
+@@ -23,7 +25,8 @@
+       r^(2*k+1) * sphereFlux k (fun x => (B (r • x)).toAlternatingMap) := by
+   rw [MahlerStokes.sphereFlux_pos_scale hr]
+   have hc : ContinuousOn (fun x => B (r • x)) (sphere 0 1) := by
+-    apply hB.comp (by fun_prop) (fun x hx => ?_)
++    have hc : Continuous (fun x : ComplexEuclidean (k+1) => r • x) := continuous_const_smul r
++    refine hB.comp hc.continuousOn (fun x hx => ?_)
+     have hx' : ‖x‖ = 1 := by simpa using hx
+     simp [norm_smul, Real.norm_eq_abs, abs_of_pos hr, hx']
+   rw [sphereFlux_eq_coordinateFlux _ hc]
+--- a/OAI/Analysis/Mahler/SourceRawJets.lean
++++ b/OAI/Analysis/Mahler/SourceRawJets.lean
+@@ -1,3 +1,4 @@
++-- Adapted locally for Lean 4.37.1 and Mathlib v4.37.1 for this project.
+ import OAI.Analysis.Mahler.RawClosedPower
+ import OAI.Analysis.Mahler.SourceExteriorDerivative
+ 
+@@ -16,13 +17,13 @@
+   map_smul' r v := by ext z; simp
+ 
+ def rawFirstJet (A : E →L[ℝ] E →L[ℝ] ℂ) :
+-    MultilinearMap ℝ (fun _ : Fin 2 => E) ℂ := rawUncurry (rawCovectorJet A)
++    MultilinearMap (RingHom.id ℝ) (fun _ : Fin 2 => E) ℂ := rawUncurry (rawCovectorJet A)
+ 
+ @[simp] lemma rawFirstJet_apply (A : E →L[ℝ] E →L[ℝ] ℂ) (v : Fin 2 → E) :
+     rawFirstJet A v = A (v 0) (v 1) := rfl
+ 
+ def rawSecondJet (H : E →L[ℝ] E →L[ℝ] E →L[ℝ] ℂ) :
+-    E →ₗ[ℝ] MultilinearMap ℝ (fun _ : Fin 2 => E) ℂ where
++    E →ₗ[ℝ] MultilinearMap (RingHom.id ℝ) (fun _ : Fin 2 => E) ℂ where
+   toFun v := rawFirstJet (H v)
+   map_add' v w := by ext z; simp
+   map_smul' r v := by ext z; simp
+--- a/OAI/Analysis/Mahler/SourceRawOrientation.lean
++++ b/OAI/Analysis/Mahler/SourceRawOrientation.lean
+@@ -1,3 +1,4 @@
++-- Adapted locally for Lean 4.37.1 and Mathlib v4.37.1 for this project.
+ import OAI.Analysis.Mahler.SourceRawCoefficient
+ import OAI.Analysis.Mahler.RawReindexedDerivative
+ import OAI.Analysis.Mahler.SourceCoordinateForms
+@@ -20,8 +21,8 @@
+ omit [FiniteDimensional ℝ E] in
+ lemma rawProduct_reindex_left [FiniteDimensional ℝ E] {ι κ ι' : Type*} [Fintype ι] [Fintype κ] [Fintype ι']
+     [DecidableEq ι] [DecidableEq κ] [DecidableEq ι']
+-    (a : MultilinearMap ℝ (fun _ : ι => E) ℂ)
+-    (b : MultilinearMap ℝ (fun _ : κ => E) ℂ) (e : ι ≃ ι') :
++    (a : MultilinearMap (RingHom.id ℝ) (fun _ : ι => E) ℂ)
++    (b : MultilinearMap (RingHom.id ℝ) (fun _ : κ => E) ℂ) (e : ι ≃ ι') :
+     (rawProduct a b).domDomCongr (Equiv.sumCongr e (Equiv.refl κ)) =
+       rawProduct (a.domDomCongr e) b := by
+   ext v
+--- a/OAI/Analysis/Mahler/SourceSphereLimit.lean
++++ b/OAI/Analysis/Mahler/SourceSphereLimit.lean
+@@ -1,3 +1,4 @@
++-- Adapted locally for Lean 4.37.1 and Mathlib v4.37.1 for this project.
+ import OAI.Analysis.Mahler.LogDilation
+ 
+ namespace OAI
+@@ -8,7 +9,7 @@
+ namespace Mahler
+ 
+ /-- A fixed closed annulus about the unit sphere. -/
+-def sphereAnnulus (n : ℕ) : Set (ComplexEuclidean n) :=
++noncomputable def sphereAnnulus (n : ℕ) : Set (ComplexEuclidean n) :=
+   closedBall 0 2 ∩ {z | (1/2 : ℝ) ≤ ‖z‖}
+ 
+ lemma isCompact_sphereAnnulus (n : ℕ) : IsCompact (sphereAnnulus n) :=
+--- a/OAI/Analysis/Mahler/WedgeDecomposition.lean
++++ b/OAI/Analysis/Mahler/WedgeDecomposition.lean
+@@ -1,3 +1,4 @@
++-- Adapted locally for Lean 4.37.1 and Mathlib v4.37.1 for this project.
+ import OAI.Analysis.Mahler.CovectorVolume
+ 
+ namespace OAI
+@@ -16,7 +17,7 @@
+     complexCoord b j x = (b.repr x j : ℂ) := rfl
+ 
+ lemma multilinear_basis_expansion (b : Module.Basis J ℝ T)
+-    (a : MultilinearMap ℝ (fun _ : ι => T) ℂ) :
++    (a : MultilinearMap (RingHom.id ℝ) (fun _ : ι => T) ℂ) :
+     a = ∑ q : ι → J, a (b ∘ q) •
+       ((MultilinearMap.mkPiAlgebra ℝ ι ℂ).compLinearMap (complexCoord b ∘ q)) := by
+   classical
+@@ -28,7 +29,7 @@
+       exact (b.sum_repr (v i)).symm
+     _ = ∑ q : ι → J, (∏ i, b.repr (v i) (q i)) • a (b ∘ q) := by
+       rw [a.map_sum]
+-      simp only [MultilinearMap.map_smul_univ, Function.comp_def]
++      simp only [MultilinearMap.map_smul_univ, RingHom.id_apply, Function.comp_def]
+     _ = _ := by
+       simp only [sum_apply, smul_apply, MultilinearMap.compLinearMap_apply,
+         MultilinearMap.mkPiAlgebra_apply, Function.comp_apply, complexCoord_apply]
+@@ -42,7 +43,7 @@
+     (a : T [⋀^ι]→ₗ[ℝ] ℂ) :
+     (Fintype.card ι).factorial • a =
+       ∑ q : ι → J, a (b ∘ q) • covectorVolume (complexCoord b ∘ q) := by
+-  have hs (c : ℂ) (f : MultilinearMap ℝ (fun _ : ι => T) ℂ) :
++  have hs (c : ℂ) (f : MultilinearMap (RingHom.id ℝ) (fun _ : ι => T) ℂ) :
+       MultilinearMap.alternatization (c • f) = c • MultilinearMap.alternatization f := by
+     ext v
+     simp only [MultilinearMap.alternatization_apply, smul_apply,

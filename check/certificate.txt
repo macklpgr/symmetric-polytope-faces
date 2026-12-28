@@ -1,0 +1,8 @@
+W >= 2^d: 8 steps, R = 0.41321503, V = 0.04273122, N > 2.40286^d with room 3.673e-07
+W >= 2^d, one step: 1 steps, R = 0.42992126, V = 0.04016760, N > 2.40067^d with room 3.378e-06
+one step: 5.57^d W <= N^2.755
+W >= (pi/2)^d: 7 steps, R = 0.55550139, V = 0.02233634, N > 2.213056^d with room 4.042e-07
+p = 103/29: N >= 2.3063274^d from W >= 2.0^d
+p = 158/37: N >= 2.166849^d from W >= 1.57079632^d
+chain: delta = 1.557539, kappa = 1.079899, kappa/log 2 = 1.557966, 2^(2/delta) = 2.435262 < 2.4353
+all exact checks passed

@@ -1,0 +1,52 @@
+simplex 1: d = 1, N = 3, F = 2
+simplex 2: d = 2, N = 7, F = 6
+simplex 3: d = 3, N = 15, F = 24
+simplex 4: d = 4, N = 31, F = 120
+simplex 5: d = 5, N = 63, F = 720
+cube 1: d = 1, N = 3, F = 2
+cube 2: d = 2, N = 9, F = 8
+cube 3: d = 3, N = 27, F = 48
+cube 4: d = 4, N = 81, F = 384
+cross 2: d = 2, N = 9, F = 8
+cross 3: d = 3, N = 27, F = 48
+cross 4: d = 4, N = 81, F = 384
+cross 5: d = 5, N = 243, F = 3840
+cyclic(7,4): d = 4, N = 71, F = 336
+cyclic(8,5): d = 5, N = 159, F = 2400
+24-cell: d = 4, N = 241, F = 1152
+simplex 2 x simplex 2: d = 4, N = 49, F = 216
+octahedron x segment: d = 4, N = 81, F = 384
+pyramid over the cube: d = 4, N = 55, F = 240
+simplex 3 x segment x segment: d = 5, N = 135, F = 1920
+random 3-0: d = 3, N = 25, F = 44
+random symmetric 3-0: d = 3, N = 27, F = 48
+random 4-0: d = 4, N = 71, F = 328
+random symmetric 4-0: d = 4, N = 141, F = 696
+random 3-1: d = 3, N = 33, F = 60
+random symmetric 3-1: d = 3, N = 39, F = 72
+random 4-1: d = 4, N = 75, F = 352
+random symmetric 4-1: d = 4, N = 93, F = 432
+random 3-2: d = 3, N = 25, F = 44
+random symmetric 3-2: d = 3, N = 47, F = 88
+random 4-2: d = 4, N = 101, F = 492
+random symmetric 4-2: d = 4, N = 101, F = 480
+random 3-3: d = 3, N = 35, F = 64
+random symmetric 3-3: d = 3, N = 39, F = 72
+random 4-3: d = 4, N = 61, F = 276
+random symmetric 4-3: d = 4, N = 105, F = 504
+random 3-4: d = 3, N = 33, F = 60
+random symmetric 3-4: d = 3, N = 27, F = 48
+random 4-4: d = 4, N = 69, F = 316
+random symmetric 4-4: d = 4, N = 117, F = 576
+random 3-5: d = 3, N = 37, F = 68
+random symmetric 3-5: d = 3, N = 39, F = 72
+random 4-5: d = 4, N = 61, F = 280
+random symmetric 4-5: d = 4, N = 133, F = 672
+44 polytopes passed, 38 of them also the single moves
+N and W are multiplicative on three products
+section(6,4,2): d = 3, pairs = 18, N = 31, F = 56
+section(8,4,2): d = 3, pairs = 46, N = 67, F = 128
+section(8,4,3): d = 2, pairs = 14, N = 17, F = 16
+section(8,6,2): d = 5, pairs = 84, N = 195, F = 3264
+section(8,6,3): d = 4, pairs = 52, N = 105, F = 528
+section(10,6,4): d = 3, pairs = 66, N = 87, F = 168

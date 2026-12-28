@@ -1,0 +1,687 @@
+\documentclass[11pt,a4paper]{article}
+\usepackage[margin=30mm,top=27mm,bottom=28mm,headheight=15pt,headsep=6mm]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage[sc]{mathpazo}
+\usepackage{amsmath,amssymb,amsthm,microtype,booktabs,fancyhdr,xcolor}
+\usepackage[unicode=true,colorlinks=true,bookmarksopen=true]{hyperref}
+\definecolor{charcoal}{HTML}{242424}
+\definecolor{slate}{HTML}{494949}
+%%% ---- the constants; they occur nowhere else ----
+\newcommand{\base}{2.40286}          % main theorem, certified by Table 1
+\newcommand{\baseweak}{2.213056}     % from F >= (pi/2)^d d!
+\newcommand{\baseob}{2.4353}         % what flag counts cannot beat
+\newcommand{\leanmain}{\texttt{symmetric\_polytope\_faces}}
+%%%
+\hypersetup{pdftitle={Centrally symmetric polytopes have more than 2.4\string^d faces},
+ pdfauthor={Mack Grenfell},
+ pdfsubject={Lower bounds for face numbers from flag numbers},
+ linkcolor=charcoal,citecolor=charcoal,urlcolor=charcoal}
+\pagestyle{fancy}\fancyhf{}\renewcommand{\headrulewidth}{0pt}
+\fancyhead[L]{\color{slate}\small\itshape Centrally symmetric polytopes have more than $2.4^d$ faces}
+\fancyhead[R]{\color{slate}\small\thepage}
+\fancypagestyle{first}{\fancyhf{}\fancyfoot[C]{\small\thepage}}
+\newtheoremstyle{paper}{8pt}{8pt}{\itshape}{}{\color{charcoal}\bfseries}{.}{.5em}{}
+\theoremstyle{paper}
+\newtheorem{theorem}{Theorem}
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{proposition}[theorem]{Proposition}
+\newtheorem{corollary}[theorem]{Corollary}
+\newcommand{\E}{\mathbf E}
+\renewcommand{\Pr}{\mathbf P}
+\newcommand{\R}{\mathbf R}
+\newcommand{\Hh}{\mathrm H}
+\newcommand{\rk}{\operatorname{rk}}
+\newcommand{\vol}{\operatorname{vol}}
+\newcommand{\conv}{\operatorname{conv}}
+\newcommand{\bott}{\hat0}
+\newcommand{\topp}{\hat1}
+\newcommand{\arx}[1]{\href{https://arxiv.org/abs/#1}{arXiv:#1}}
+\makeatletter
+\renewcommand\section{\@startsection{section}{1}{\z@}{-2.4ex plus -.4ex minus -.2ex}{1.1ex plus .2ex}{\normalfont\large\bfseries\color{charcoal}}}
+\renewcommand\subsection{\@startsection{subsection}{2}{\z@}{-1.8ex plus -.3ex minus -.2ex}{.6ex plus .1ex}{\normalfont\normalsize\bfseries\color{charcoal}}}
+\makeatother
+\setlength{\parindent}{1.25em}
+\setlength{\emergencystretch}{1.5em}
+\widowpenalty=8000\clubpenalty=8000\raggedbottom
+\setlength{\abovedisplayskip}{8pt plus 2pt minus 3pt}
+\setlength{\belowdisplayskip}{8pt plus 2pt minus 3pt}
+\linespread{1.065}
+\begin{document}
+\thispagestyle{first}
+\begingroup\setlength{\parindent}{0pt}
+{\fontsize{23}{27}\selectfont\bfseries Centrally symmetric polytopes\\have more than $\mathbf{2.4}^{\boldsymbol d}$ faces\par}
+\vspace{8pt}
+{\large Mack Grenfell\hfill{\normalsize 28 December 2026}\par}
+\endgroup\vspace{11pt}
+\begingroup\small\noindent\textbf{Abstract.}
+Let $P$ be a convex polytope of dimension $d\ge1$ with $N$ nonempty faces, $P$ included, and $F$ complete flags. We prove that $N>\base^d$ if $P$ is centrally symmetric. Kalai conjectured $N\ge3^d$. Symmetry enters only through the bound $F\ge2^dd!$, which is known from recent work of other authors. The new part is a comparison of flags and faces for all convex polytopes: $F\ge2^dd!$ implies $N>\base^d$, and $F\ge(\pi/2)^dd!$, which for symmetric polytopes follows from theorems of Kuperberg and Winter, implies $N>\baseweak^d$. The proof follows a random flag. One entropy inequality compares three faces of the flag, another bounds the number of flags by the entropy of the last facet. The first of them alone gives $(F/d!)\,(2^p-2)^d\le N^p$ for every real $p\ge2$. In the other direction there are polytopes in all large dimensions with $F\ge2^dd!$ and $N<\baseob^d$, so the number of flags alone cannot give $3^d$. The lower bounds are proved in Lean~4, the bound $F\ge2^dd!$ by means of Kitamura's public proof.\par\endgroup
+
+\section{Results}\label{sec:intro}
+
+Let $P$ be a convex polytope of dimension $d\ge1$. We write $N=N(P)$ for the number of its nonempty faces, where $P$ itself is counted, and $F=F(P)$ for the number of its complete flags, the chains $F_0\subset F_1\subset\dots\subset F_d=P$ of faces with $\dim F_i=i$. Put
+\[
+ W=W(P)=\frac{F(P)}{d!}.
+\]
+The simplex has $N=2^{d+1}-1$ and $W=d+1$. The cube and the cross-polytope have $N=3^d$ and $W=2^d$. Kalai \cite{kalai} conjectured that $N\ge3^d$ for every centrally symmetric polytope.
+
+\begin{theorem}\label{thm:main}
+Every centrally symmetric convex polytope of dimension $d\ge1$ has more than $\base^d$ nonempty faces.
+\end{theorem}
+
+Only the number of flags of a symmetric polytope is used. The rest of the argument holds for all polytopes.
+
+\begin{theorem}\label{thm:flags}
+Let $P$ be a convex polytope of dimension $d\ge1$.
+\begin{enumerate}
+\item[(a)] If $F\ge2^d\,d!$, then $N>\base^d$.
+\item[(b)] If $F\ge(\pi/2)^d\,d!$, then $N>\baseweak^d$.
+\end{enumerate}
+\end{theorem}
+
+The constant in Theorem~\ref{thm:main} and in part (a) comes from a table of eight steps. A longer list of $296$ steps, which is checked only in Lean, raises it to $2.4028988$. This is close to the limit of the method, see the end of Section~\ref{sec:main}.
+
+One of the two inequalities behind Theorem~\ref{thm:flags} is purely combinatorial and gives a closed formula. By a \emph{diamond lattice} of rank $n$ we mean a finite graded lattice of rank $n$ in which every interval of rank two has exactly two inner elements. The faces of a $d$-polytope, with the empty face, form a diamond lattice of rank $d+1$ \cite[Theorem~2.7]{ziegler}.
+
+\begin{theorem}\label{thm:power}
+For every convex polytope of dimension $d\ge1$ and every real $p\ge2$,
+\begin{equation}\label{eq:power}
+ W\,(2^p-2)^d\ \le\ N^p .
+\end{equation}
+The same holds for every diamond lattice of rank $d+1$, where $N$ is the number of elements other than the bottom and $d!\,W$ the number of maximal chains.
+\end{theorem}
+
+For example $2^dW\le N^2$, $6^dW\le N^3$ and $14^dW\le N^4$. The simplex shows that $2^p-2$ cannot be replaced by a number above $2^p$. With $W\ge2^d$ the best choice of $p$ is close to $3.55$ and gives $N\ge2.3063^d$, less than Theorem~\ref{thm:flags}.
+
+Theorem~\ref{thm:flags} loses little of what the number of flags can give.
+
+\begin{theorem}\label{thm:obstruction}
+For every sufficiently large $d$ there is a convex polytope of dimension $d$ with $F\ge2^d\,d!$ and $N<\baseob^d$.
+\end{theorem}
+
+We do not claim that these polytopes are symmetric. They show that a proof of a base above $\baseob$ in Theorem~\ref{thm:main} must use more about symmetric polytopes than $F\ge2^dd!$.
+
+\subsection*{The number of flags of a symmetric polytope}
+Theorem~\ref{thm:main} follows from Theorem~\ref{thm:flags}(a) and the following result, known as Kalai's flag conjecture.
+
+\begin{theorem}[{\cite{mahler,winter,kitamura,fl}}]\label{thm:input}
+A centrally symmetric convex polytope of dimension $d\ge1$ has at least $2^d\,d!$ complete flags.
+\end{theorem}
+
+This is not our theorem, and it is recent. We know of three sources.
+\begin{itemize}\setlength{\itemsep}{2pt}
+\item Winter \cite[Corollary~2]{winter} proved $\vol(P)\vol(P^\circ)\le2^dF(P)/(d!)^2$ for polytopes with center $0$. With the symmetric Mahler inequality $\vol(P)\vol(P^\circ)\ge4^d/d!$, proved in the preprint \cite[Theorem~1.1]{mahler}, this gives Theorem~\ref{thm:input}.
+\item Kitamura \cite{kitamura} published a proof in Lean. It bounds the volume growth in Funk geometry and does not assume the Mahler inequality.
+\item Fradelizi and Lin \cite{fl} proved the corresponding inequality for Funk volumes with its equality cases. Theorem~\ref{thm:input} then follows from a theorem of Faifman, Vernicos and Walsh \cite[Theorem~1.2]{fvw}.
+\end{itemize}
+As far as we know none of \cite{mahler,winter,kitamura,fl} has appeared in a journal yet. Our formal proof of Theorem~\ref{thm:main} contains Kitamura's, so in that form it depends on no unchecked source. Part (b) of Theorem~\ref{thm:flags} gives a bound for symmetric polytopes that depends on less: Kuperberg's inequality $\vol(P)\vol(P^\circ)\ge\pi^d/d!$ \cite[Corollary~1.6]{kuperberg} and Winter's give $F\ge(\pi/2)^dd!$, hence $N>\baseweak^d$.
+
+\subsection*{Earlier bounds}
+The conjecture is known for simplicial and for simple polytopes by Stanley \cite{stanley}, in dimension at most $4$ by Sanyal, Werner and Ziegler \cite{swz}, and in dimension $5$ by recent work \cite{dim5}. Whether some base above $2$ holds in all dimensions was open until December 2026.
+
+Bondarenko and Poliakova \cite{bp} proved $W\,(6\sqrt3)^d\le N^4$ for all polytopes and deduced $N\ge(3\sqrt3\,\pi)^{d/4}>2.01^d$ for symmetric ones from the bounds of Kuperberg and Winter. They also announce, for $F\ge2^dd!$, a refinement ``in which we weight faces by dimension'' with the bound $2.4^d$, and give no proof of it. We do not know their argument, and it may overlap with ours. Wu and Peng \cite{wp} proved $N>2.14^d$ by a different method, a Gaussian entropy bound. The Swarm Math project \cite{swarm} obtained $2.1328^d$ from flags. In a search up to 28 December 2026 we found no other proof of a base above $2$, and no proof of a base above $2.15$.
+
+Our proof builds on \cite{bp}. The normalized flag counts, Lemmas~\ref{lem:switch} and~\ref{lem:step} below and the passage to products are taken from there. New are the inequality for three faces of a flag (Proposition~\ref{prop:cut}), the bound for the number of flags by an entropy (Proposition~\ref{prop:local}), and the way they are combined.
+
+\subsection*{The idea}
+Choose a complete flag $C$ of $P$ at random and look at the face $C_x$ of rank $x$ halfway up. Its entropy is at most $\log(N+1)$. By a chain rule this entropy is $\log\binom{d+1}{x}$ plus the normalized logarithm of the number of all flags, minus the same quantities below and above $C_x$. So either there are many faces, or most of the flags are accounted for in the two halves. Proposition~\ref{prop:cut} gives a second lower bound for the entropy of $C_x$, which grows with the number of flags in the halves unless this number is concentrated in the lower part of the lower half and the upper part of the upper half. Proposition~\ref{prop:local} limits this concentration. It shows that the number of flags below $C_j$, once it is large, must keep growing with $j$. This is the only step that uses the geometry of polytopes.
+
+\section{Random flags}\label{sec:flags}
+
+Let $L$ be a diamond lattice of rank $n$ with bottom $\bott$, top $\topp$ and rank function $\rk$. Intervals of $L$ and the reversed lattice are diamond lattices again. Elements of rank $1$ are called atoms and elements of rank $n-1$ coatoms. For the face lattice of a polytope, $\rk X=\dim X+1$, the meet is the intersection, the atoms are the vertices and the coatoms the facets. Every interval of a face lattice is the face lattice of a polytope, and so is the reversed lattice \cite[Theorem~2.7]{ziegler}.
+
+A flag is a maximal chain $C=(\bott=C_0<C_1<\dots<C_n=\topp)$, so $\rk C_i=i$. For $X\le Y$ let $F(X,Y)$ be the number of maximal chains of $[X,Y]$ and
+\[
+ u(X,Y)=\frac{F(X,Y)}{(\rk Y-\rk X)!},
+\]
+so $u(X,X)=1$. From now on $C$ is a uniformly random flag. Given some of its members, the parts between consecutive given members are independent and uniform. We use natural logarithms and put
+\[
+ A(a,b)=\E\log u(C_a,C_b)\qquad(0\le a\le b\le n).
+\]
+For a polytope of dimension $d$ we have $n=d+1$ and $A(0,n)=\log(F/n!)=\log(W/n)$.
+
+Let $\Hh$ denote Shannon entropy. For $a\le x\le b$ the conditional probability of $C_x=X$ is $F(C_a,X)F(X,C_b)/F(C_a,C_b)$. Taking logarithms and expectations,
+\begin{equation}\label{eq:chain}
+ \Hh(C_x\mid C_a,C_b)=\log\binom{b-a}{x-a}+A(a,b)-A(a,x)-A(x,b).
+\end{equation}
+
+\begin{lemma}[Switching {\cite{bp}}]\label{lem:switch}
+Let $C$ be a flag and $1\le j\le n$. Replace $C_{j-1}$ by the other element between its two neighbours, then in the new flag replace the element of rank $j-2$, and so on down to rank $1$. Let $V_j$ be the resulting atom, with $V_1=C_1$. Then $V_j\le C_j$ and $V_j\not\le C_{j-1}$. If $C$ is uniformly random, then $V_j$ has the same distribution as $C_1$.
+\end{lemma}
+\begin{proof}
+Each replacement is a permutation of the set of flags, which gives the last claim, and clearly $V_j\le C_j$. Let $X_i$ be the new element of rank $i$. Then $X_{j-1}\ne C_{j-1}$ has the same rank as $C_{j-1}$, so $X_{j-1}\not\le C_{j-1}$. Suppose $X_{i+1}\not\le C_{j-1}$, where $1\le i\le j-2$. The elements $C_i\ne X_i$ are both covered by $X_{i+1}$, so $X_{i+1}=C_i\vee X_i$. As $C_i\le C_{j-1}$, we get $X_i\not\le C_{j-1}$. The claim follows by descent to $i=1$.
+\end{proof}
+
+\begin{corollary}\label{cor:mono}
+If $n\ge1$, then $\Pr(C_1=v)\le1/n$ for every atom $v$. If $X\le X'\le Y'\le Y$, then $1\le u(X',Y')\le u(X,Y)$. Hence $0\le A(a',b')\le A(a,b)$ whenever $a\le a'\le b'\le b$.
+\end{corollary}
+\begin{proof}
+The atoms $V_1,\dots,V_n$ are distinct, since $V_i\le C_{j-1}$ for $i<j$. So $n\Pr(C_1=v)=\sum_j\Pr(V_j=v)\le1$. Since $\Pr(C_1=v)=F(v,\topp)/F(\bott,\topp)$, this says $u(v,\topp)\le u(\bott,\topp)$. Apply it in intervals and in reversed intervals, one step at a time.
+\end{proof}
+
+\begin{lemma}[Weighted step {\cite[Proposition~C]{bp}}]\label{lem:step}
+Let $n\ge1$, give every atom $v$ a weight $w(v)>0$, and let $Z(C)=\sum_{v\not\le C_{n-1}}w(v)$. Then
+\[
+ \E\log Z(C)\ \ge\ \E\log w(C_1)+\E\log\frac{u(\bott,\topp)}{u(C_1,\topp)}.
+\]
+\end{lemma}
+\begin{proof}
+For a coatom $J$ let $Z_J$ be the sum of the weights of the atoms not below $J$, so $Z(C)=Z_{C_{n-1}}$. Every atom $v$ is a value of $V_n$ and so is missed by some coatom. Let $c(v)$ be the minimum of $Z_J$ over the coatoms $J$ with $v\not\le J$. By Lemma~\ref{lem:switch} with $j=n$ we have $Z(C)\ge c(V_n)$, hence $\E\log Z(C)\ge\E\log c(C_1)$.
+
+We claim that $\sum_vw(v)/c(v)\le n$. Start with $G=\topp$. As long as $G\ne\bott$, choose $J$ with $Z_J$ minimal among the coatoms that are not above $G$, and replace $G$ by $G\wedge J$. If an atom $v\le G$ is not below $J$, then every coatom that misses $v$ is not above $G$, so $c(v)=Z_J$. These atoms together contribute at most $Z_J/Z_J=1$ to the sum. The rank of $G$ drops in every step, so there are at most $n$ steps, and each atom is counted in one of them.
+
+Let $p(v)=\Pr(C_1=v)>0$. By Jensen's inequality
+\[
+ \E\log\frac{w(C_1)}{c(C_1)\,p(C_1)}\le\log\sum_v\frac{w(v)}{c(v)}\le\log n .
+\]
+Since $n\,p(v)=u(v,\topp)/u(\bott,\topp)$, this is the assertion.
+\end{proof}
+
+\section{Three faces of a flag}\label{sec:cut}
+
+\begin{proposition}\label{prop:cut}
+Let $0\le f\le x\le y\le n$ and $x-f=y-x$. Then
+\begin{equation}\label{eq:cut}
+ \Hh(C_x)\ \ge\ \Hh(C_f\mid C_x)+\Hh(C_y\mid C_x)+A(f,x)+A(x,y).
+\end{equation}
+\end{proposition}
+
+The proof looks at all elements $Y$ of rank $x$ that meet $C_x$ in $C_f$ and join with $C_x$ to $C_y$. On the one hand $Y$ and $C_x$ determine $C_f$ and $C_y$. On the other hand, if there are many flags between $C_f$ and $C_y$, there are many choices for $Y$.
+
+\begin{proof}
+Let $\pi(Y)=\Pr(C_{\rk Y}=Y)$. This is a fixed positive weight on $L$, and the weights of the elements of any given rank add up to $1$. For $0\le f\le x\le y\le n$, without the condition $x-f=y-x$, put $k=f+y-x$ and
+\[
+ Z_{f,x,y}(C)=\sum\bigl\{\pi(Y):\ \rk Y=k,\ Y\wedge C_x=C_f,\ Y\vee C_x=C_y\bigr\}.
+\]
+
+\emph{One step.} Suppose $f\le x<y$. We compare $Z_{f,x,y}$ with $Z_{f+1,x+1,y}$, which has the same $k$. Fix all members of $C$ except those of rank strictly between $f$ and $x+1$. Let $I=[C_f,C_{x+1}]$, and for an atom $U$ of $I$ let
+\[
+ w(U)=\sum\bigl\{\pi(Y):\ \rk Y=k,\ Y\wedge C_{x+1}=U,\ Y\vee C_{x+1}=C_y\bigr\}.
+\]
+This depends only on $U$ and on the fixed members of $C$, and $w(C_{f+1})=Z_{f+1,x+1,y}(C)$. Let $U\not\le C_x$ and let $Y$ occur in the sum $w(U)$. Then
+\[
+ Y\wedge C_x=Y\wedge C_{x+1}\wedge C_x=U\wedge C_x=C_f,
+\]
+because $U$ covers $C_f$ and $C_f\le C_x$. Moreover $Y\vee C_x\ge U\vee C_x=C_{x+1}$, so $Y\vee C_x=Y\vee C_{x+1}=C_y$. Thus $Y$ occurs in $Z_{f,x,y}(C)$. Since $U=Y\wedge C_{x+1}$, no $Y$ is counted for two different $U$, and
+\begin{equation}\label{eq:onestep}
+ Z_{f,x,y}(C)\ \ge\ \sum\bigl\{w(U):\ U\text{ an atom of }I,\ U\not\le C_x\bigr\}.
+\end{equation}
+
+\emph{All these sums are positive.} We show by induction on $y-x$ that $Z_{f,x,y}(C)>0$ for every flag $C$. If $y=x$, then $Y=C_f$ is allowed. If $y>x$, some atom $U$ of $I$ is not below $C_x$, by Lemma~\ref{lem:switch}. Some flag $C'$ has $C'_{f+1}=U$ and agrees with $C$ outside the ranks between $f$ and $x+1$. By induction $w(U)=Z_{f+1,x+1,y}(C')>0$, and \eqref{eq:onestep} applies. The same argument shows that $w(U)>0$ for every atom $U$ of $I$.
+
+\emph{The gain in one step.} The part of $C$ in $I$ is a uniform flag of $I$. So Lemma~\ref{lem:step} applies to the right side of \eqref{eq:onestep}. Averaging over the fixed members gives
+\begin{equation}\label{eq:primal}
+ \E\log Z_{f,x,y}\ \ge\ \E\log Z_{f+1,x+1,y}+A(f,x+1)-A(f+1,x+1)\qquad(f\le x<y).
+\end{equation}
+The definition of $Z_{f,x,y}$ is symmetric under reversal of the lattice, which exchanges meet and join and turns $(f,x,y)$ into $(n-y,n-x,n-f)$. So \eqref{eq:primal} in the reversed lattice reads
+\begin{equation}\label{eq:dual}
+ \E\log Z_{f,x,y}\ \ge\ \E\log Z_{f,x-1,y-1}+A(x-1,y)-A(x-1,y-1)\qquad(f<x\le y).
+\end{equation}
+
+\emph{Alternating.} Now let $x-f=y-x$, so $k=x$. If $f<x$, apply \eqref{eq:primal} to $(f,x,y)$ and then \eqref{eq:dual} to $(f+1,x+1,y)$. This leads to $(f+1,x,y-1)$ with the gain
+\[
+ A(f,x+1)-A(f+1,x+1)+A(x,y)-A(x,y-1).
+\]
+Repeat until $(x,x,x)$ is reached. The gains telescope, and $A(x,x+1)=A(x,x)=0$. If $f<x$ we obtain
+\[
+ \E\log Z_{f,x,y}\ \ge\ \E\log Z_{x,x,x}+A(f,x+1)+A(x,y)\ \ge\ -\Hh(C_x)+A(f,x)+A(x,y).
+\]
+In the last step we used Corollary~\ref{cor:mono} and $Z_{x,x,x}(C)=\pi(C_x)$. For $f=x=y$ the outer inequality is an equality.
+
+\emph{Recovering $C_f$ and $C_y$.} Fix $C_x$. For $S\le C_x\le T$ let $z(S,T)$ be the sum of $\pi(Y)$ over all $Y$ of rank $x$ with $Y\wedge C_x=S$ and $Y\vee C_x=T$. Every $Y$ belongs to one pair, so the numbers $z(S,T)$ add up to at most $1$, and $Z_{f,x,y}(C)=z(C_f,C_y)$. If $q(S,T)$ is the conditional distribution of $(C_f,C_y)$ given $C_x$, then Jensen's inequality gives
+\[
+ \E\bigl[\log Z_{f,x,y}\mid C_x\bigr]=\sum q\log z\le\sum q\log q .
+\]
+Given $C_x$, the faces $C_f$ and $C_y$ are independent. Taking expectations, $\E\log Z_{f,x,y}\le-\Hh(C_f\mid C_x)-\Hh(C_y\mid C_x)$. Together with the lower bound this proves \eqref{eq:cut}.
+\end{proof}
+
+\begin{corollary}\label{cor:cut}
+Let $0\le f\le x\le y\le b\le n$ and $x-f=y-x$. Then
+\begin{align}
+ \Hh(C_x\mid C_b)&\ge\log\tbinom xf+\log\tbinom{b-x}{x-f}+A(0,x)-A(0,f)+A(x,b)-A(y,b),\label{eq:cutA}\\
+ A(0,b)-A(0,x)+\log\tbinom bx&\ge A(0,x)-A(0,f)+\log\tbinom xf+\log\tbinom{b-x}{x-f}.\label{eq:cutB}
+\end{align}
+\end{corollary}
+\begin{proof}
+Given $C_b$, the flag below $C_b$ is a uniform flag of $[\bott,C_b]$. Apply Proposition~\ref{prop:cut} there, average over $C_b$, and expand both entropies on the right side by \eqref{eq:chain}. The terms $A(f,x)$ and $A(x,y)$ cancel, and \eqref{eq:cutA} remains. By Corollary~\ref{cor:mono} the difference $A(x,b)-A(y,b)$ is not negative, and the left side of \eqref{eq:cutA} is at most $\log\tbinom bx+A(0,b)-A(0,x)$ by \eqref{eq:chain}. This gives \eqref{eq:cutB}.
+\end{proof}
+
+\section{Large products}\label{sec:limit}
+
+Both $N$ and $W$ are multiplicative. The nonempty faces of $P\times Q$ are the products of nonempty faces of $P$ and $Q$. A complete flag of $P\times Q$ starts at a vertex and in each step raises the dimension of one of the two factors, so $F(P\times Q)=\binom{d+e}dF(P)F(Q)$ if $\dim P=d$ and $\dim Q=e$.
+
+Fix a polytope $P$ of dimension $d\ge1$ and put
+\[
+ U=\frac{\log W(P)}d,\qquad\Lambda=\frac{\log N(P)}d .
+\]
+For $m\ge1$ let $P_m=P^{2m}\times[0,1]$. Its face lattice $L_m$ has rank $n=2md+2$, and
+\begin{equation}\label{eq:counts}
+ |L_m|=3N(P)^{2m}+1,\qquad W(P_m)=2\,W(P)^{2m}.
+\end{equation}
+Let $s=n/2=md+1$. For the lattice $L_m$ put
+\[
+ A_m(j)=\tfrac12\bigl(A(0,j)+A(n-j,n)\bigr)\qquad(0\le j\le n).
+\]
+This is the average of $A(0,j)$ over $L_m$ and the reversed lattice. By Corollary~\ref{cor:mono} it does not decrease with $j$. We have $A_m(0)=0$ and $A_m(n)=\log(2W^{2m}/n)$.
+
+An entropy of a random element of $L_m$ is at most $\log|L_m|$. So \eqref{eq:chain} with $x=s$, and \eqref{eq:cutA} with $b=n$, $x=s$, $y=n-f$, give
+\begin{align}
+ \log|L_m|\ &\ge\ \log\binom ns+A_m(n)-2A_m(s),\label{eq:fin1}\\
+ \log|L_m|\ &\ge\ 2\Bigl[\log\binom sf+A_m(s)-A_m(f)\Bigr]\qquad(0\le f\le s).\label{eq:fin2}
+\end{align}
+If $f\le x$ and $2x-f\le b$, then averaging \eqref{eq:cutB} over $L_m$ and the reversed lattice gives
+\begin{equation}\label{eq:fin3}
+ A_m(b)-A_m(x)+\log\binom bx\ \ge\ A_m(x)-A_m(f)+\log\binom xf+\log\binom{b-x}{x-f}.
+\end{equation}
+
+Now let $m\to\infty$. For $0\le k\le y$ put
+\[
+ D(y,k)=y\log y-k\log k-(y-k)\log(y-k),\qquad 0\log0=0 .
+\]
+If $y_n/n\to y$, $k_n/n\to k$ and $0\le k_n\le y_n$, then $\frac1n\log\binom{y_n}{k_n}\to D(y,k)$ by Stirling's formula. Let $T\subset[0,1]$ be a finite set with $0,\frac12,1\in T$. Since $0\le A_m(j)\le A_m(n)$ and $A_m(n)/n\to U$, there is a sequence of integers $m\to\infty$ along which $A_m(\lfloor tn\rfloor)/n$ converges for every $t\in T$. Call the limit $A(t)$. Then $A(0)=0$ and $A(t)\ge0$. Since $\frac1n\log|L_m|\to\Lambda$, we get
+\begin{align}
+ \Lambda\ &\ge\ \log2+U-2A(\tfrac12),\label{eq:L1}\\
+ \Lambda\ &\ge\ 2\bigl[D(\tfrac12,t)+A(\tfrac12)-A(t)\bigr]\qquad(t\in T,\ t\le\tfrac12),\label{eq:L2}\\
+ A(b)-A(x)+D(b,x)\ &\ge\ A(x)-A(f)+D(x,f)+D(b-x,x-f)\label{eq:L3}
+\end{align}
+where in \eqref{eq:L3} the numbers $f<x<b$ belong to $T$ and $2x-f<b$.
+
+All of this holds for a diamond lattice $L$ of rank $d+1$ instead of the face lattice of $P$. The product of two such lattices consists of the pairs of elements other than the bottoms, ordered coordinatewise, and a new bottom. Its rank is one less than the sum of the ranks. A rank-two interval that starts at the new bottom ends at a pair of ranks $1$ and $2$ and contains two atoms. The other rank-two intervals are diamonds in one coordinate or products of two chains of rank one. The counts are the same as above.
+
+\section{Proof of Theorem~\ref{thm:power}}\label{sec:power}
+
+By continuity we may assume that $p=a/q>2$ with integers $a,q\ge1$. Put
+\[
+ R=2^p-2,\qquad\beta=\frac1R,\qquad t_i=\frac{2^{i/q}-1}R\quad(0\le i\le a-q).
+\]
+Then $t_0=0$ and $t_{a-q}=(2^{p-1}-1)/R=\frac12$. Let $t=t_{a-2q}$. The numbers $t_i+\beta$ form a geometric progression with quotient $2^{1/q}$, in particular $t+\beta=\frac12(\frac12+\beta)$. Take $T=\{t_0,\dots,t_{a-q},1\}$.
+
+We shift the entropy by $\beta$. Let $\varphi(x)=D(x+\beta,\beta)$ and $B(x)=A(x)-\varphi(x)$ for $x\in T$, so $B(0)=0$. Directly from the definition of $D$,
+\begin{equation}\label{eq:shift}
+ D(x,f)+\varphi(x)-\varphi(f)=D(x+\beta,f+\beta).
+\end{equation}
+
+\emph{The sequence $B(t_i)$ is convex.} Let $f,x,b$ be three consecutive points $t_{i-1},t_i,t_{i+1}$. Then $b-x=2^{1/q}(x-f)>x-f$, so \eqref{eq:L3} applies. By \eqref{eq:shift} it becomes
+\[
+ B(b)-B(x)+D(b+\beta,x+\beta)\ \ge\ B(x)-B(f)+D(x+\beta,f+\beta)+D(b-x,x-f).
+\]
+The three pairs $(b+\beta,x+\beta)$, $(x+\beta,f+\beta)$, $(b-x,x-f)$ have the same quotient. Since $D(\lambda y,\lambda k)=\lambda D(y,k)$ and $(x+\beta)+(b-x)=b+\beta$, the terms with $D$ cancel. Hence $B(t_{i+1})-B(t_i)\ge B(t_i)-B(t_{i-1})$.
+
+As $B(t_0)=0$, convexity gives $B(t)\le\frac{a-2q}{a-q}B(\frac12)=\frac{p-2}{p-1}B(\frac12)$, that is
+\[
+ B(\tfrac12)-B(t)\ \ge\ \frac1{p-1}\,B(\tfrac12).
+\]
+Now \eqref{eq:L2}, \eqref{eq:shift} and $D(2y,y)=2y\log2$ give
+\[
+ \Lambda\ \ge\ 2\bigl[B(\tfrac12)-B(t)\bigr]+2D(\tfrac12+\beta,t+\beta)
+ \ \ge\ \frac2{p-1}B(\tfrac12)+(1+2\beta)\log2 .
+\]
+We insert the resulting upper bound for $B(\frac12)$ in \eqref{eq:L1}:
+\[
+ U\ \le\ \Lambda-\log2+2\varphi(\tfrac12)+2B(\tfrac12)
+ \ \le\ p\Lambda-\log2+2\varphi(\tfrac12)-(p-1)(1+2\beta)\log2 .
+\]
+Finally $\frac12+\beta=2^{p-1}/R$, so
+\begin{align*}
+ 2\varphi(\tfrac12)&=(1+2\beta)\log(\tfrac12+\beta)-2\beta\log\beta+\log2\\
+ &=(1+2\beta)(p-1)\log2-\log R+\log2 ,
+\end{align*}
+and $U\le p\Lambda-\log R$. Multiplying by $d$ and exponentiating gives \eqref{eq:power}.\qed
+
+\medskip
+For the numerical remark after Theorem~\ref{thm:power} take $p=103/29$. Then $2^p\ge11.7266915$, and $W\ge2^d$ gives $N\ge2.3063274^d$.
+
+\section{The number of flags and the last facet}\label{sec:local}
+
+For $g\ge0$ put, with $0\log0=0$,
+\[
+ \Phi(g)=\bigl(e^g-\tfrac12\bigr)\log\bigl(e^g-\tfrac12\bigr)-(e^g-1)\log(e^g-1)+\tfrac12\log2 .
+\]
+Then $\Phi(0)=0$. For $g>0$ the derivative is
+\begin{equation}\label{eq:deriv}
+ \Phi'(g)=e^g\log\frac{e^g-\frac12}{e^g-1}=\int_{1/2}^1\frac{ds}{1-s\,e^{-g}} ,
+\end{equation}
+which is positive and decreasing in $g$. So $\Phi$ is increasing and concave.
+
+\begin{proposition}\label{prop:local}
+Let $Q$ be a convex polytope of dimension $n-1\ge0$ with $F$ complete flags. Let $h$ be the entropy of the vertex, or the entropy of the facet, of a random complete flag of $Q$, and $g=h-\log n$. Then $g\ge0$ and
+\[
+ \log\frac F{n!}\ \le\ n\,\Phi(g).
+\]
+\end{proposition}
+Here a facet is an element of rank $n-1$ of the face lattice, which is the empty face if $Q$ is a point. In that case $F=1$ and $g=0$. The statement for facets follows from the one for vertices, applied to the polar polytope. We prove the one for vertices in four steps.
+
+\subsection*{Bases and labels}
+Let $Q\subset\R^{n-1}$ be full-dimensional. Identify a vertex $v$ with the vector $(v,1)\in\R^n$. For a face $Y$ let $E(Y)$ be the span of its vertices, so $\dim E(Y)=\rk Y$. If $X$ is a facet of $Y$, some linear form on $E(Y)$ vanishes on the vertices of $X$ and is positive on the other vertices of $Y$.
+
+Let $w$ be a real function on the set of vertices. For every nonempty face $Y$ list its vertices so that $w$ does not increase, and go through the list, choosing a vertex whenever it does not lie in the span of the vertices chosen before. The chosen vertices form a basis $T(Y)$ of $E(Y)$ with $\rk Y$ elements.
+
+Let $X$ be a facet of $Y$ and $v$ the first vertex in the list of $Y$ that does not lie in $X$. All earlier vertices lie in $E(X)$ and $v$ does not, so $v$ is chosen. For a flag $C$ and $1\le j\le n$ let $s_j=s_j(C)$ be the first element of $T(C_j)$ outside $C_{j-1}$. We have shown
+\begin{equation}\label{eq:greedy}
+ s_j\in C_j\setminus C_{j-1},\qquad w(s_j)=\max\{w(v):v\in C_j\setminus C_{j-1}\}.
+\end{equation}
+In particular $s_1,\dots,s_j$ is a basis of $E(C_j)$ for every $j$. Put $S(C)=\{s_1,\dots,s_n\}$. The \emph{label} of $C$ is the sequence of the positions of $s_1,\dots,s_n$ in the ordered sets $T(C_1),\dots,T(C_n)$. Since $T(C_j)$ has $j$ elements, there are at most $n!$ labels.
+
+\subsection*{Signs}
+Every $c\in\R^n$ can be written as $c=\sum_jc_j(C)\,s_j(C)$. Put
+\[
+ S^+(C)=\{s_j(C):c_j(C)>0\},\qquad S^-(C)=S(C)\setminus S^+(C).
+\]
+
+\begin{lemma}\label{lem:signs}
+For a suitable $c\in\R^n$ the following holds. If $C\ne C'$ are flags with the same label, then for each sign $\sigma\in\{+,-\}$
+\[
+ S^\sigma(C)\not\subseteq S(C')\qquad\text{or}\qquad S^\sigma(C')\not\subseteq S(C).
+\]
+\end{lemma}
+\begin{proof}
+Let $C\neq C'$ have the same label. Let $j$ be the smallest index such that $C_i=C'_i$ for all $i\ge j$, and write $Y=C_j$, $X=C_{j-1}$, $X'=C'_{j-1}$, so $X\neq X'$. Since $s_i(C)$ is determined by $C_i$ and the label, $s_i(C)=s_i(C')$ for all $i\ge j$. Let $v=s_j(C)$. It lies in neither $X$ nor $X'$.
+
+The vectors $s_i(C)$ with $i>j$ span a complement of $E(Y)$ in $\R^n$. Let $c_Y$ be the projection of $c$ to $E(Y)$ along this complement. The projection is the same for $C$ and $C'$, so
+\begin{equation}\label{eq:two}
+ c_Y=\sum_{i\le j}c_i(C)s_i(C)=\sum_{i\le j}c_i(C')s_i(C').
+\end{equation}
+Let $h$ and $h'$ be the linear forms on $E(Y)$ that vanish on $X$ and on $X'$, are positive on the other vertices of $Y$, and take the value $1$ at $v$. They are different, because $X\ne X'$. From \eqref{eq:two} we get $h(c_Y)=c_j(C)$ and $h'(c_Y)=c_j(C')$. The condition $h(c_Y)\ne h'(c_Y)$ excludes only a hyperplane of vectors $c$. We choose $c$ outside the finitely many hyperplanes that arise from all pairs of flags.
+
+By symmetry let $c_j(C)<c_j(C')$. Apply $h'$ to the first sum in \eqref{eq:two}:
+\[
+ \sum_{i<j}c_i(C)\,h'(s_i(C))=c_j(C')-c_j(C)>0 .
+\]
+As $h'\ge0$ on the vertices of $Y$, some $i<j$ has $c_i(C)>0$ and $h'(s_i(C))>0$. So $s_i(C)\in S^+(C)$ lies in $X$ and not in $X'$. It is not in $S(C')$, because $s_l(C')\in X'$ for $l<j$, $s_j(C')=v\notin X$, and $s_l(C')\notin Y$ for $l>j$. This proves the claim for $\sigma=+$. In the same way $h$, applied to the second sum in \eqref{eq:two}, gives
+\[
+ \sum_{i<j}c_i(C')\,h(s_i(C'))=c_j(C)-c_j(C')<0 ,
+\]
+so some $s_i(C')$ with $c_i(C')<0$ lies in $X'$ and not in $X$. It belongs to $S^-(C')$ and not to $S(C)$.
+\end{proof}
+
+\subsection*{Two colours}
+Fix $c$ as in Lemma~\ref{lem:signs} and a sign $\sigma$. Choose numbers $0<r_v<1$ and colour the vertices of $Q$ independently, $v$ red with probability $r_v$ and blue otherwise. For a flag $C$ let $\mathcal E(C)$ be the event that all vertices of $S^\sigma(C)$ are red and all vertices outside $S(C)$ are blue. If $C\ne C'$ have the same label, $\mathcal E(C)$ and $\mathcal E(C')$ exclude each other: by Lemma~\ref{lem:signs} some vertex of $S^\sigma(C)$ is outside $S(C')$, or the other way round, and it would have to be both red and blue. So the probabilities of the events $\mathcal E(C)$ with a given label add up to at most $1$, and
+\[
+ \sum_C\Pr(\mathcal E(C))\le n!,\qquad
+ \Pr(\mathcal E(C))=\prod_{v\in S^\sigma(C)}r_v\prod_{v\notin S(C)}(1-r_v).
+\]
+This is the usual probabilistic proof of the set-pair inequality of Bollob\'as \cite{bollobas}. By the inequality of the means, $\log(F/n!)$ is at most the mean of $-\log\Pr(\mathcal E(C))$ over all flags. We add the two inequalities for $\sigma=+$ and $\sigma=-$ and divide by $2$. For a random flag $C$,
+\begin{equation}\label{eq:colour}
+ \log\frac F{n!}\ \le\ -\sum_v\log(1-r_v)-\E\sum_{v\in S(C)}\Bigl(\tfrac12\log r_v-\log(1-r_v)\Bigr).
+\end{equation}
+
+\subsection*{The choice of the probabilities}
+Let $p_v=\Pr(C_1=v)$ and $z_v=n\,p_v$. By Corollary~\ref{cor:mono}, $0<z_v\le1$, and $\sum_vz_v=n$. Therefore $g=\sum_vp_v(-\log z_v)\ge0$.
+
+The numbers $r_v$ are at our disposal, and so is the function $w$. Take $w(v)=\frac12\log r_v-\log(1-r_v)$. By \eqref{eq:greedy} and Lemma~\ref{lem:switch} we have $w(s_j)\ge w(V_j)$ for all $j$, where $V_j$ has the distribution of $C_1$. Hence
+\[
+ \E\sum_{v\in S(C)}w(v)\ \ge\ \E\sum_{j=1}^nw(V_j)=n\sum_vp_vw(v)=\sum_vz_vw(v),
+\]
+and \eqref{eq:colour} becomes
+\[
+ \log\frac F{n!}\ \le\ \sum_v\Bigl(-\frac{z_v}2\log r_v-(1-z_v)\log(1-r_v)\Bigr).
+\]
+This holds for all $r_v\in(0,1)$. Take $r_v=z_v/(2-z_v)$ if $z_v<1$ and let $r_v\to1$ if $z_v=1$. Then $1-r_v=2(1-z_v)/(2-z_v)$, and the term of $v$ becomes $z_v\Phi(-\log z_v)$, as one sees by writing $z_v=e^{-x}$. Since $\Phi$ is concave and $\sum_vz_v=n$,
+\[
+ \log\frac F{n!}\ \le\ \sum_vz_v\,\Phi(-\log z_v)\ \le\ n\,\Phi\Bigl(\sum_vp_v(-\log z_v)\Bigr)=n\,\Phi(g).
+\]
+This proves Proposition~\ref{prop:local}.\qed
+
+\section{Proof of Theorem~\ref{thm:flags}}\label{sec:main}
+
+We return to the polytopes $P_m$ of Section~\ref{sec:limit}.
+
+\begin{lemma}\label{lem:rec}
+For $1\le j\le n$ we have $A_m(j)\le j\,\Phi\bigl(A_m(j)-A_m(j-1)\bigr)$.
+\end{lemma}
+\begin{proof}
+Given $C_j=Y$, the flag below $Y$ is a uniform flag of a polytope of dimension $j-1$, and $C_{j-1}$ is the facet in this flag. Let $h_Y$ be its entropy. Proposition~\ref{prop:local} gives $\log u(\bott,Y)\le j\,\Phi(h_Y-\log j)$. By \eqref{eq:chain}, with $A(j-1,j)=0$,
+\[
+ \E h_{C_j}=\Hh(C_{j-1}\mid C_j)=\log j+A(0,j)-A(0,j-1).
+\]
+Since $\Phi$ is concave, $A(0,j)\le j\,\Phi(A(0,j)-A(0,j-1))$. The same holds for the polar of $P_m$. Average the two inequalities and use the concavity of $\Phi$ again.
+\end{proof}
+
+We use this through tangent lines of $\Phi$.
+
+\begin{lemma}\label{lem:line}
+Let $\mu>0$, $\mu\ne1$ and $a\ge0$ satisfy $\Phi(g)\le\mu g+a$ for all $g\ge0$. If $0<t<u\le1$ belong to $T$ and $q=(t/u)^{1/\mu}$, then
+\begin{equation}\label{eq:line}
+ A(t)\ \le\ q\,A(u)+\frac a{\mu-1}(qu-t).
+\end{equation}
+\end{lemma}
+\begin{proof}
+Put $\nu=1/\mu$ and $B_j=A_m(j)+\frac{a}{\mu-1}j$. Lemma~\ref{lem:rec} gives $A_m(j)\le\mu j(A_m(j)-A_m(j-1))+aj$, which is the same as
+\[
+ B_{j-1}\ \le\ \Bigl(1-\frac\nu j\Bigr)B_j .
+\]
+The factor is positive for $j>\nu$. So for large $n$ we may multiply these inequalities for $\lfloor tn\rfloor<j\le\lfloor un\rfloor$, whatever the signs of the $B_j$ are. The product of the factors tends to $(t/u)^\nu$. Divide by $n$ and take the limit.
+\end{proof}
+
+\subsection*{Several steps}
+Let $z=t_0<t_1<\dots<t_k=\frac12$ be points of $T$, where $z>0$. For $1\le i\le k$ let $(\mu_i,a_i)$ be as in Lemma~\ref{lem:line}, and let
+\[
+ 0\le q_i^-\le(t_{i-1}/t_i)^{1/\mu_i}\le q_i^+\le1 .
+\]
+Since $A(t_i)\ge0$, the lemma gives $A(t_{i-1})\le q_i^+A(t_i)+e_i$, where
+\[
+ e_i=\frac{a_i}{\mu_i-1}\,(q_i^*t_i-t_{i-1}),\qquad q_i^*=q_i^+\text{ if }\mu_i>1,\quad q_i^*=q_i^-\text{ if }\mu_i<1 .
+\]
+Together, $A(z)\le R\,A(\frac12)+V$ with
+\[
+ R=q_1^+\cdots q_k^+,\qquad V=e_1+q_1^+e_2+q_1^+q_2^+e_3+\dots+q_1^+\cdots q_{k-1}^+e_k .
+\]
+Let $\eta(s)=-s\log s-(1-s)\log(1-s)$, so $2D(\frac12,z)=\eta(2z)$. By \eqref{eq:L2} and \eqref{eq:L1},
+\[
+ \Lambda\ \ge\ \eta(2z)+2(1-R)A(\tfrac12)-2V,\qquad 2A(\tfrac12)\ \ge\ U+\log2-\Lambda .
+\]
+As $R\le1$, we may insert the second inequality in the first, which gives
+\begin{equation}\label{eq:final}
+ (2-R)\,\Lambda\ \ge\ (1-R)(U+\log2)+\eta(2z)-2V .
+\end{equation}
+
+\subsection*{One step}
+A single line already gives a base above $2.4$. Take $z=0.191$, $\mu=1.14$ and $a=0.234696$. Then $(0.382)^{1/1.14}<0.42992126=R$ and $V=\frac{0.234696}{0.14}\bigl(\frac R2-z\bigr)<0.040168$. For $U\ge\log2$ the right side of \eqref{eq:final} is more than
+\[
+ 0.57007874\cdot1.386294+0.665034-0.080336>1.374993,
+\]
+so $\Lambda>1.374993/1.57007874>0.875747$ and $N>2.4006^d$. Without any assumption on $U$ the same numbers turn \eqref{eq:final} into
+\[
+ 5.57^d\,W\ \le\ N^{2.755},
+\]
+which is better than Theorem~\ref{thm:power} at this exponent.
+
+\subsection*{Eight steps}
+Table~\ref{tab:steps} lists the data for Theorem~\ref{thm:flags}(a), with $z=0.189$. In each row $q_i^-=q_i^+-10^{-8}$. The number $\pi_i$ serves to check the line. By concavity it suffices to look at the tangent of $\Phi$ at $g=-\log\pi_i$. With $v=1/\pi_i$ it has the slope $v\log\frac{v-1/2}{v-1}$, which must be at most $\mu_i$, and its value at $g=0$ must be at most $a_i$. The result is
+\[
+ R<0.413216,\qquad V<0.042732,
+\]
+and for $U\ge\log2$ the right side of \eqref{eq:final} exceeds $(2-R)\log\base$ by more than $3.6\cdot10^{-7}$. This proves $\Lambda>\log\base$ and hence part (a).
+
+\begin{table}[t]
+\centering\small
+\begin{tabular}{@{}cccccc@{}}
+\toprule
+$t_{i-1}$&$t_i$&$\mu_i$&$a_i$&$\pi_i$&$q_i^+$\\\midrule
+0.189&0.217&0.96&0.306758&0.61859904&0.86596863\\
+0.217&0.254&1.01&0.284005&0.64974711&0.85566347\\
+0.254&0.294&1.06&0.263522&0.67759426&0.87112705\\
+0.294&0.335&1.11&0.244989&0.70259572&0.88903978\\
+0.335&0.379&1.16&0.228147&0.72512806&0.89907916\\
+0.379&0.425&1.21&0.212784&0.74550553&0.90967138\\
+0.425&0.474&1.26&0.198724&0.76399230&0.91704228\\
+0.474&0.500&1.31&0.185819&0.78081214&0.96005573\\
+\midrule
+0.215&0.257&1.275&0.194738&0.76920403&0.86940048\\
+0.257&0.298&1.350&0.176242&0.79319690&0.89615444\\
+0.298&0.342&1.425&0.159870&0.81416146&0.90787944\\
+0.342&0.390&1.500&0.145309&0.83257206&0.91616635\\
+0.390&0.442&1.575&0.132308&0.84881209&0.92360697\\
+0.442&0.498&1.650&0.120659&0.86319467&0.93025449\\
+0.498&0.500&1.725&0.110189&0.87597791&0.99767921\\
+\bottomrule
+\end{tabular}
+\caption{The steps for part (a), above the line, and for part (b), below it.}\label{tab:steps}
+\end{table}
+
+For part (b) take $z=0.215$ and the lower part of the table. Then $R<0.555502$ and $V<0.022337$. For $U\ge\log(\pi/2)$ the right side of \eqref{eq:final} exceeds $(2-R)\log\baseweak$ by more than $4\cdot10^{-7}$. This proves Theorem~\ref{thm:flags}, and with Theorem~\ref{thm:input} also Theorem~\ref{thm:main}.\qed
+
+\medskip
+The program \texttt{check/certificate.py} in the repository verifies every number in this section with rational arithmetic. Powers with rational exponents are compared after raising to integer powers, and logarithms are enclosed by partial sums of $2\sum_{i\ge0}s^{2i+1}/(2i+1)=\log\frac{1+s}{1-s}$ with an explicit tail. The same numbers are checked in Lean.
+
+More steps hardly help. With $296$ steps in place of the eight above, Theorem~\ref{thm:main} and part (a) of Theorem~\ref{thm:flags} hold with $2.4028988$ in place of $\base$. The list is part of the Lean files and has been checked only there. If all tangent lines are used at once, the sequence of steps becomes the differential equation $\Phi(A'(t))=A(t)/t$. A floating-point solution, which is not part of any proof here, gives the limits $2.40290$ and $2.21309$ for the two bases.
+
+\section{What the number of flags cannot give}\label{sec:obstruction}
+
+We prove Theorem~\ref{thm:obstruction}. The polytopes are sections of cyclic polytopes by affine subspaces. The subspace is chosen so that many flags of the cyclic polytope survive.
+
+\subsection*{The section}
+Let $M\ge1$ and divide the positions $1,\dots,2M$ into the blocks $\{1,2\},\{3,4\},\dots$. The sign of a position is $+$ in the blocks of odd number and $-$ in the others. We consider pairs $(S,T)$ of sets of positions such that
+\begin{enumerate}
+\item[(i)] $S$ is a disjoint union of pairs of neighbours $\{k,k+1\}$, which need not be blocks,
+\item[(ii)] $T\subseteq S$, and along $T$ in increasing order the signs alternate.
+\end{enumerate}
+
+\begin{lemma}\label{lem:section}
+Let $r=|S|$ and $J=|T|$ be the sizes of one such pair, and suppose $2\le J<r<2M$ and $r-J\ge M-3$. Let $K$ be the number of pairs with these sizes, and $d=r-J+1$. Then there is a polytope $P$ of dimension $d$ with $F(P)\ge(d-1)!\,K$ and $N(P)<4^M$.
+\end{lemma}
+\begin{proof}
+Let $x_i=(i,i^2,\dots,i^r)\in\R^r$ and let $Q$ be the convex hull of $x_1,\dots,x_{2M}$. Any $r+1$ of these points are affinely independent. Let $G$ be a polynomial of degree $M-1$ with simple zeros at $\frac52,\frac92,\dots,2M-\frac32$ whose sign at each position $i$ is the sign of $i$. Since $(M-1)+(J-2)\le r$, there is an affine map $B:\R^r\to\R^{J-1}$ with
+\[
+ B(x_i)=G(i)\,(1,i,\dots,i^{J-2})\qquad(1\le i\le2M).
+\]
+Put $P=Q\cap B^{-1}(0)$.
+
+Let $(S,T)$ be a pair with the given sizes. The polynomial $\prod_{i\in S}(s-i)$ of degree $r$ is an affine function on the points $x_s$. By (i) it is positive at all positions outside $S$. So the points $x_i$ with $i\in S$ are the vertices of a facet of $Q$, and this facet is a simplex.
+
+For $i\in T$ let $\lambda_i=\bigl(G(i)\prod_{h\in T,h\ne i}(i-h)\bigr)^{-1}$. Then $\sum_{i\in T}\lambda_iB(x_i)=0$, since $\sum_{i\in T}i^e/\prod_{h\ne i}(i-h)=0$ for $e\le J-2$. Along $T$ the signs of $G(i)$ alternate and so do the signs of $\prod_{h\neq i}(i-h)$. Hence all $\lambda_i$ have the same sign. Any $J-1$ of the $J$ points $B(x_i)$, $i\in T$, are linearly independent, so up to a factor this is their only linear relation. It follows that these points are the vertices of a simplex in $\R^{J-1}$ and that $0$ is an interior point of it.
+
+Now let $T\subseteq X\subseteq\{1,\dots,2M\}$. Give the points with $i\in X\setminus T$ small positive weights and adjust the weights on $T$. This shows that $0$ is a convex combination of the points $B(x_i)$, $i\in X$, with only positive weights, so $B^{-1}(0)$ meets the relative interior of $\conv\{x_i:i\in X\}$. For $X=\{1,\dots,2M\}$ this gives $\dim P=r-(J-1)=d$. For $T\subseteq X\subseteq S$ the set $G_X=\conv\{x_i:i\in X\}$ is a face of $Q$, and $G_X\cap B^{-1}(0)$ is a face of $P$ of dimension $(|X|-1)-(J-1)=|X|-J$. The face $G_X$ is the smallest face of $Q$ that contains it. So each of the $(r-J)!=(d-1)!$ maximal chains from $T$ to $S$ gives a complete flag of $P$, if we add $P$ at the end. Flags from different pairs $(S,T)$ are different, because the first and the last proper face of the flag determine $T$ and $S$.
+
+Finally, if a nonempty face $X$ of $P$ is given and $X'$ is the smallest face of $Q$ containing it, then $X=X'\cap B^{-1}(0)$. So $N(P)\le N(Q)$, and $N(Q)<2^{2M}$ since a face is determined by its vertices.
+\end{proof}
+
+\subsection*{Counting the pairs}
+We read the blocks from left to right. The state $(p,j)$ before a block consists of two bits: $p=1$ if the first position of the block completes a pair of $S$ begun in the block before, and $j=1$ if the last element of $T$ so far has the sign opposite to that of the block. In the block we choose
+\begin{itemize}\setlength{\itemsep}{1pt}
+\item $p'\in\{0,1\}$, where $p'=1$ means that the second position begins a pair of $S$ that ends in the next block;
+\item the number $w$ of positions of the block in $S$, which is $p+p'$, except that both $w=0$ and $w=2$ are possible for $p=p'=0$;
+\item the number $b\in\{0,1\}$ of elements of $T$ in the block. If $b=1$, we need $j=1$ and $w>0$, and there are $w$ choices for the element.
+\end{itemize}
+The next state is $(p',1-j+b)$. We start in the state $(0,1)$, as if the last sign had been $-$. A path of $M$ steps that starts and ends in the state $(0,1)$, together with the choices of the elements of $T$, gives a pair $(S,T)$, and different data give different pairs. We have $|S|=\sum w$ and $|T|=\sum b$.
+
+\begin{table}[t]
+\centering\small
+\begin{tabular}{@{}ccccc@{\qquad}ccccc@{}}
+\toprule
+state&next&$w$&$b$&prob.&state&next&$w$&$b$&prob.\\\midrule
+$00$&$01$&0&0&0.051&$01$&$11$&1&1&0.037\\
+$00$&$01$&2&0&0.771&$10$&$01$&1&0&0.222\\
+$00$&$11$&1&0&0.178&$10$&$11$&2&0&0.778\\
+$01$&$00$&0&0&0.033&$11$&$00$&1&0&0.142\\
+$01$&$00$&2&0&0.498&$11$&$01$&1&1&0.046\\
+$01$&$01$&2&1&0.318&$11$&$10$&2&0&0.494\\
+$01$&$10$&1&0&0.114&$11$&$11$&2&1&0.318\\
+\bottomrule
+\end{tabular}
+\caption{A Markov chain on the states $(p,j)$, written $pj$.}\label{tab:chain}
+\end{table}
+
+Consider the Markov chain of Table~\ref{tab:chain}. It is irreducible and aperiodic. For a transition $e$ let $\rho(e)$ be its probability and $\gamma(e)$ the number of choices of the element of $T$, so $\gamma(e)=2$ if $w=2$ and $b=1$, and $\gamma(e)=1$ otherwise. In the stationary chain let
+\[
+ \delta=\E(w-b),\qquad\kappa=\E\log\frac{\gamma}{\rho} .
+\]
+The rational number $\delta$ is $1.557539\ldots$, and
+\begin{equation}\label{eq:chainnumbers}
+ \kappa>\delta\log2,\qquad\frac{2\log 2}\delta<\log\baseob .
+\end{equation}
+Both are checked by \texttt{check/certificate.py}. Here $\kappa/\log2=1.557966\ldots$ and $4^{1/\delta}=2.435262\ldots$.
+
+Let $\varepsilon>0$. By the ergodic theorem a path $e_1,\dots,e_M$ of the chain, started in $(0,1)$, satisfies with probability tending to $1$
+\[
+ \Bigl|\frac1M\sum_i(w-b)(e_i)-\delta\Bigr|\le\varepsilon,\qquad
+ \frac1M\sum_i\log\frac{\gamma(e_i)}{\rho(e_i)}\ge\kappa-\varepsilon ,
+\]
+and the averages of $w$ and $b$ are within $\varepsilon$ of their expectations, which lie strictly between $0$ and $2$. The path ends in $(0,1)$ with a probability that stays above a positive constant. So for some $\alpha>0$ and all large $M$ the paths with all these properties have total probability at least $\alpha$. The number of pairs $(S,T)$ they give is
+\[
+ \sum\prod_i\gamma(e_i)\ \ge\ \sum\Bigl(\prod_i\rho(e_i)\Bigr)e^{(\kappa-\varepsilon)M}\ \ge\ \alpha\,e^{(\kappa-\varepsilon)M}.
+\]
+There are at most $(2M+1)^2$ possible sizes $(|S|,|T|)$. Hence for some sizes $(r,J)$ there are
+\[
+ K\ \ge\ \frac{\alpha\,e^{(\kappa-\varepsilon)M}}{(2M+1)^2}
+\]
+pairs, where $|r-J-\delta M|\le\varepsilon M$. If $\varepsilon$ is small and $M$ large, the conditions of Lemma~\ref{lem:section} hold, since $\delta>1$. The dimension $d_M=r-J+1$ satisfies $|d_M-1-\delta M|\le\varepsilon M$, and by \eqref{eq:chainnumbers}
+\[
+ W(P)\ \ge\ \frac K{d_M}\ \ge\ 2^{d_M}
+\]
+for small $\varepsilon$ and large $M$, while $N(P)<4^M$.
+
+Finally let $d$ be any large integer. Take $M=\lfloor(d-1)/(\delta+\varepsilon)\rfloor$. Then $d_M\le d$, and $e=d-d_M$ is at most $2\varepsilon M+4$. The polytope $P\times[0,1]^e$ has dimension $d$. It satisfies $W\ge2^{d_M}2^e=2^d$ and $N<4^M3^e$. As $M\le d/(\delta+\varepsilon)$, the number $\frac1d\log N$ is at most $(2\log2+2\varepsilon\log3)/(\delta+\varepsilon)+O(1/d)$. By \eqref{eq:chainnumbers} this is below $\log\baseob$ if $\varepsilon$ is small and $d$ is large.\qed
+
+\section{The proof in Lean}\label{sec:lean}
+
+The repository \url{https://github.com/macklpgr/symmetric-polytope-faces} contains a proof of Theorems~\ref{thm:main}, \ref{thm:flags} and~\ref{thm:power} in Lean~4 with Mathlib. The file \texttt{Main.lean} states them with Mathlib notions only. A polytope is the convex hull of a finite set of points in a real normed space, a face is a convex extreme subset, and the numbers $N$ and $F$ are the cardinalities of the corresponding sets.
+
+\begin{center}\footnotesize
+\begin{tabular}{@{}ll@{}}
+\toprule
+In this paper&In Lean\\\midrule
+Theorem~\ref{thm:main}&\leanmain\\
+Theorem~\ref{thm:flags}(a), (b)&\texttt{faces\_of\_many\_flags}, \texttt{faces\_of\_flags}\\
+Theorem~\ref{thm:power}, for polytopes&\texttt{flags\_power}\\
+Theorem~\ref{thm:power}, for lattices&\texttt{Kalai.Grading.flag\_real}\\
+Theorem~\ref{thm:input}&\texttt{Funk.kalai\_full\_flags} (Kitamura)\\
+Lemma~\ref{lem:step}&\texttt{Kalai.Grading.labelled\_move}\\
+Proposition~\ref{prop:cut}&\texttt{Kalai.Grading.pair\_cut}\\
+Bases, labels, Lemma~\ref{lem:signs}&\texttt{Kalai.Grading.Realization.interval\_coloring}\\
+Two colours, choice of $r_v$&\texttt{Kalai.Skew.prob\_sum}, \texttt{Kalai.Skew.entropy}\\
+Lemma~\ref{lem:rec}, for each line&\texttt{Kalai.Grading.Realization.affine\_down}\\
+Section~\ref{sec:limit} and Lemma~\ref{lem:line}&\texttt{Kalai.Skew.model\_of\_vectors}, \texttt{Kalai.Skew.Model.extract}\\
+Table~\ref{tab:steps}&\texttt{Kalai.Skew.Model.sharp\_multi}, \texttt{weak\_multi}\\
+The list of $296$ steps&\texttt{Kalai.Skew.Fine.grid}, \texttt{Kalai.Skew.Fine.finish}\\
+The bases $2.4028988$&\texttt{symmetric\_polytope\_faces\_fine}, \texttt{faces\_of\_many\_flags\_fine}\\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\noindent
+In Theorem~\ref{thm:main} the center may be any point and the polytope may lie in a space of larger dimension. The theorem has no hypothesis about flags or volumes. The formal proof follows the text with small differences. It works with each line $\mu g+a$ instead of $\Phi$, and it takes limits along an ultrafilter. Lean does not cover Theorem~\ref{thm:obstruction}, the theorems of Kuperberg and Winter, or the remarks.
+
+The proof of Theorem~\ref{thm:input} is Kitamura's \cite{kitamura}. We copied the 158 files it needs from his repository and 228 files of OpenAI's library \cite{mahler} on which it rests, and adapted 39 of these 386 files to a newer version of Mathlib. The changes are recorded in a patch. All theorems above depend only on the axioms \texttt{propext}, \texttt{Classical.choice} and \texttt{Quot.sound}.
+
+The program \texttt{check/polytopes.py} tests the statements of Sections~\ref{sec:flags} to~\ref{sec:local} on 44 small polytopes, and the construction of Section~\ref{sec:obstruction} in six small cases.
+
+\section*{Contributions and use of AI}
+
+The mathematics was found and written by AI systems run by Mack Grenfell, who set the problem. GPT-6.3 Astra, working in Codex, found the inequalities, the constants and the polytopes of Section~\ref{sec:obstruction}, wrote the Lean proof and adapted Kitamura's. Claude Opus~5.6 checked the arguments again, rewrote the count in Section~\ref{sec:obstruction}, wrote this text and the programs in \texttt{check}, and rebuilt the Lean proof. No person has checked the proofs. The paper has not been peer reviewed. Lean has checked what is listed in Section~\ref{sec:lean}, and nothing else.
+
+\begingroup\small
+\begin{thebibliography}{99}\raggedright
+\setlength{\itemsep}{3pt}
+
+\bibitem{bollobas} B.~Bollob\'as, \emph{On generalized graphs}, Acta Math. Acad. Sci. Hungar. \textbf{16} (1965), 447--452.
+
+\bibitem{bp} A.~Bondarenko and D.~Poliakova, \emph{Flags, faces and Kalai's $3^d$ conjecture}, \arx{2612.40105v1}, 24 December 2026.
+
+\bibitem{dim5} J.~A.~De~Loera, E.~Fang, S.~Guo, J.~Lu, S.~Morales, Y.~Yao and H.~Zheng, \emph{A short certified proof of Kalai's $3^d$ conjecture in dimension five}, \arx{2612.32282}. The paper refers to an earlier proof by K.~Kitamura of 11 October 2026.
+
+\bibitem{fvw} D.~Faifman, C.~Vernicos and C.~Walsh, \emph{Volume growth of Funk geometry and the flags of polytopes}, Geom. Topol. \textbf{29} (2025), 3773--3811.
+
+\bibitem{fl} M.~Fradelizi and C.~Lin, \emph{On the symmetric Mahler conjecture in Funk geometry}, \arx{2612.35348v1}, 21 December 2026.
+
+\bibitem{kalai} G.~Kalai, \emph{The number of faces of centrally-symmetric polytopes}, Graphs Combin. \textbf{5} (1989), 389--391.
+
+\bibitem{kitamura} K.~Kitamura, \emph{Funk volume and Kalai's flag conjecture}, manuscript and Lean proof, 2026. \url{https://github.com/KitaKen1/funk-volume-kalai-flags}, revision \texttt{4e019e44b33c} of 13 November 2026.
+
+\bibitem{kuperberg} G.~Kuperberg, \emph{From the Mahler conjecture to Gauss linking integrals}, Geom. Funct. Anal. \textbf{18} (2008), 870--892.
+
+\bibitem{mahler} OpenAI, \emph{The symmetric Mahler conjecture and its equality cases}, preprint and Lean library, 22 September 2026. \url{https://github.com/openai/math}.
+
+\bibitem{swz} R.~Sanyal, A.~Werner and G.~M.~Ziegler, \emph{On Kalai's conjectures concerning centrally symmetric polytopes}, Discrete Comput. Geom. \textbf{41} (2009), 183--198.
+
+\bibitem{stanley} R.~P.~Stanley, \emph{On the number of faces of centrally-symmetric simplicial polytopes}, Graphs Combin. \textbf{3} (1987), 55--66.
+
+\bibitem{swarm} Swarm Math, \emph{Result 365: recursive binary cut-chain encoding in polytope face lattices}, 26 December 2026. \url{https://github.com/JuryBu/swarm_math}, revision \texttt{11212ffba2bc}.
+
+\bibitem{winter} M.~Winter, \emph{A relation between Mahler volume and flag number for convex polytopes}, \arx{2610.09990v1}, 7 October 2026.
+
+\bibitem{wp} P.~Wu and Q.~Peng, \emph{An exponential lower bound for the number of faces of centrally symmetric polytopes}, version 1.1.0, 15 December 2026. \url{https://zenodo.org/records/25230617}.
+
+\bibitem{ziegler} G.~M.~Ziegler, \emph{Lectures on Polytopes}, Graduate Texts in Mathematics 152, Springer, 1995.
+\end{thebibliography}
+\endgroup
+\end{document}

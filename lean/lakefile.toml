@@ -1,0 +1,28 @@
+name = "kalai"
+version = "1.0.0"
+allowNonModules = true
+defaultTargets = ["Kalai", "Main", "Audit"]
+
+[[require]]
+name = "mathlib"
+scope = "leanprover-community"
+rev = "v4.37.1"
+
+[[lean_lib]]
+name = "Kalai"
+
+[[lean_lib]]
+name = "Main"
+
+[[lean_lib]]
+name = "Audit"
+
+[[lean_lib]]
+name = "Funk"
+srcDir = "ThirdParty"
+weakLeanArgs = ["-j1"]
+
+[[lean_lib]]
+name = "OAI"
+srcDir = "ThirdParty"
+weakLeanArgs = ["-j1"]
