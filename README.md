@@ -8,7 +8,7 @@ With a longer list of steps, checked only in Lean, the number becomes **2.402898
 
 Symmetry is used only once, through the number of complete flags (chains vertex ⊂ edge ⊂ … ⊂ polytope). A centrally symmetric polytope has at least 2^d d! of them. That is Kalai's flag conjecture, and other people proved it: K. Kitamura in Lean, and it also follows from the symmetric Mahler inequality with a theorem of M. Winter. What is new here is the step from flags to faces, which holds for every convex polytope. The paper also shows how far this route can go: there are polytopes in all large dimensions with that many flags and fewer than 2.4353^d faces.
 
-- The paper: [PDF](paper/main.pdf), [source](paper/main.tex)
+- The paper: [PDF](paper/main.pdf), [source](paper/main.tex), [Hexagon 2612.10292](https://hexagonmath.org/2612.10292), [interactive page](https://onlytheorems.com/paper/symmetric-polytope-faces)
 - The Lean proof: [Main.lean](lean/Main.lean) states the theorems with Mathlib's own notions
 - Tests: [certificate.py](check/certificate.py), [polytopes.py](check/polytopes.py)
 
