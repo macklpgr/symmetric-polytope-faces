@@ -51,10 +51,10 @@
 \begingroup\setlength{\parindent}{0pt}
 {\fontsize{23}{27}\selectfont\bfseries Centrally symmetric polytopes\\have more than $\mathbf{2.4}^{\boldsymbol d}$ faces\par}
 \vspace{8pt}
-{\large Mack Grenfell\hfill{\normalsize 29 December 2026}\par}
+{\large Mack Grenfell\hfill{\normalsize 30 December 2026}\par}
 \endgroup\vspace{11pt}
 \begingroup\small\noindent\textbf{Abstract.}
-Let $P$ be a convex polytope of dimension $d\ge1$ with $N$ nonempty faces, $P$ included, and $F$ complete flags. We prove that $N>\base^d$ if $P$ is centrally symmetric. Kalai conjectured $N\ge3^d$. Symmetry enters only through the bound $F\ge2^dd!$, which is known from recent work of other authors. The new part is a comparison of flags and faces for all convex polytopes: $F\ge2^dd!$ implies $N>\base^d$, and $F\ge(\pi/2)^dd!$, which for symmetric polytopes follows from theorems of Kuperberg and Winter, implies $N>\baseweak^d$. The proof follows a random flag. One entropy inequality compares three faces of the flag, another bounds the number of flags by the entropy of the last facet. The first of them alone gives $(F/d!)\,(2^p-2)^d\le N^p$ for every real $p\ge2$. In the other direction there are polytopes in all large dimensions with $F\ge2^dd!$ and $N<\baseob^d$, so the number of flags alone cannot give $3^d$. Lean~4 checks the lower bounds, including Kitamura's proof of the flag bound, and the construction of the examples.\par\endgroup
+Let $P$ be a convex polytope of dimension $d\ge1$ with $N$ nonempty faces, $P$ included, and $F$ complete flags. We prove that $N>2.403^d$ if $P$ is centrally symmetric. Kalai conjectured $N\ge3^d$. Symmetry enters only through the sharp flag bound $F\ge2^dd!$ of other authors. We compare flags and faces for all convex polytopes. We follow a random flag, choose vertices along it and count the faces that can be recovered after some of the vertices are removed. We also prove $(F/d!)\,(2^p-2)^d\le N^p$ for every real $p\ge2$. In the other direction there are polytopes in all large dimensions with $F\ge2^dd!$ and $N<\baseob^d$, so the flag count alone cannot give $3^d$. Lean~4 checks the lower bound with base $2.4028988$, including Kitamura's proof of the flag bound, and the construction of the examples. The improvement to $2.403$ uses a separate ordinary proof with an exact rational calculation.\par\endgroup
 
 \section{Results}\label{sec:intro}
 
@@ -78,7 +78,7 @@ Let $P$ be a convex polytope of dimension $d\ge1$.
 \end{enumerate}
 \end{theorem}
 
-The constant in Theorem~\ref{thm:main} and in part (a) comes from a table of eight steps. A longer list of $296$ steps raises it to $2.4028988$. Both calculations are checked in Lean and in rational arithmetic. This is close to the limit of the method, see the end of Section~\ref{sec:main}.
+The constant in Theorem~\ref{thm:main} and in part (a) comes from a table of eight steps. A longer list of $296$ steps raises it to $2.4028988$. Both calculations are checked in Lean and in rational arithmetic. Theorem~\ref{priced} in Section~\ref{sec:priced} improves the base to $2.403$ under the same flag hypothesis. This last step uses a stronger entropy inequality and is outside the Lean proof.
 
 One of the two inequalities behind Theorem~\ref{thm:flags} is purely combinatorial and gives a closed formula. By a \emph{diamond lattice} of rank $n$ we mean a finite graded lattice of rank $n$ in which every interval of rank two has exactly two inner elements. The faces of a $d$-polytope, with the empty face, form a diamond lattice of rank $d+1$ \cite[Theorem~2.7]{ziegler}.
 
@@ -677,9 +677,250 @@ The proof of Theorem~\ref{thm:input} is Kitamura's \cite{kitamura}. We copied th
 
 The program \texttt{check/polytopes.py} tests the statements of Sections~\ref{sec:flags} to~\ref{sec:local} on 44 small polytopes, and the construction of Section~\ref{sec:obstruction} in six small cases.
 
+\section{A refinement using weighted intervals}\label{sec:priced}
+
+\begin{theorem}\label{priced}
+If a convex polytope of dimension $d\ge1$ has $F\ge2^dd!$, then $N>2.403^d$. In particular this holds for every centrally symmetric polytope of positive dimension.
+\end{theorem}
+
+The improvement in the base is small, about $0.0001$. We need a new inequality to obtain it. In Section~\ref{sec:local} we chose one vertex at each step of a flag. We now allow several choices with different probabilities. When the entropy bound is nearly tight, most of the chosen vertices can be removed one at a time by taking suitable facets at nearby ranks. We use these removals to construct faces and count them with weights. The proof in this section is outside the Lean verification.
+
+\subsection*{An upper bound for weighted intervals}
+For a diamond lattice $L$ let
+\[
+ \mathcal Z_L(t)=\sum_{X\le Y} u(X,Y)t^{\rk Y-\rk X}.
+\]
+We first extend Theorem~\ref{thm:power} to intervals with variable endpoints.
+
+\begin{lemma}\label{lem:priced-interval}
+For $p\ge2$ we have $\mathcal Z_L(2^p-2)\le |L|^p$.
+\end{lemma}
+\begin{proof}
+Fix two ranks with gap $n>0$ and use relative ranks $0,\ldots,n$. Write $J$ for the log of the sum of $u(X,Y)$ over endpoint pairs at the fixed ranks. Draw a pair with probability proportional to $u(X,Y)$ and a uniform flag $C$ between the two. Thus all eligible saturated chains are equiprobable. Put
+\[
+ S(x)=\Hh(C_0\mid C_x)+A(0,x),
+ \qquad A(f,x)=\E\log u(C_f,C_x),
+\]
+and define $S'$ by reading the chain backwards. The past and future are independent given $C_x$. The conditional entropy of the past given $C_x$ is $S(x)+\log x!$. Counting the past with an intermediate stop, and counting the whole chain, gives
+\begin{align*}
+ \Hh(C_f\mid C_x)+A(f,x)&=\log\tbinom xf+S(x)-S(f),\\
+ J+\log\tbinom nx&=\Hh(C_x)+S(x)+S'(n-x).
+\end{align*}
+
+For $f<x$, $y=2x-f\le b\le n$, the proof of Proposition~\ref{prop:cut} applies with $C_b$ given. Use the law of $C_x$ given $C_b$ as the weights. Every candidate in the moving sums has positive weight since it lies between the original $C_0$ and $C_b$ and extends to an eligible chain. Conditioning on the exterior still leaves a uniform flag in each moving interval. Meet and join still recover $C_f,C_y$. Hence
+\[
+ \Hh(C_x\mid C_b)\ge
+ \Hh(C_f\mid C_x)+A(f,x)+\Hh(C_y\mid C_x,C_b)+A(x,y).
+\]
+By \eqref{eq:chain} and Corollary~\ref{cor:mono} the last two terms sum to at least $\log\binom{b-x}{x-f}$. Substitute the first chain count on both sides, bound the left side above by adding $A(x,b)\ge0$ and average the two orientations. This gives \eqref{eq:fin3}, which holds with $(S+S')/2$ in place of $A_m$. For $x=n/2$ the same argument with the unconditional law gives \eqref{eq:fin2} with that substitution. The second chain count gives \eqref{eq:fin1} with $J$ in place of $A_m(n)$.
+
+Take even direct powers $L^M$, with both endpoint ranks multiplied by $M$. Here the bottom is the tuple of bottoms. The normalized flag counts multiply by shuffling, so the new endpoint log sum is at least $MJ$. Divide by $Mn$ and take a subsequence as in Section~\ref{sec:limit}. The profiles are bounded after division since $\Hh(C_x)\le M\log |L|$ and $A(f,x)\le M\log u(\bott,\topp)$ using the original lattice on the right. They vanish at relative rank zero. We get \eqref{eq:L1}--\eqref{eq:L3} with $\Lambda=(\log |L|)/n$ and $U=J/n$ for the limiting averaged profile. Section~\ref{sec:power} now gives
+\[
+ e^J (2^p-2)^n\le |L|^p.
+\]
+The bound also holds at gap zero by counting elements. Sum over the rank pairs in a direct power $L^M$. There are only $O(M^2)$ such pairs, and $\mathcal Z$ is multiplicative, so taking $M$th roots proves the lemma.
+\end{proof}
+
+\subsection*{Pricing several choices of pivot}
+
+Let $Q$ be a polytope chosen at random from a finite list of polytopes of rank $m\ge 1$. Conditional on $Q$, take a uniform flag $C$. All coding arguments condition on $Q$. In each face lattice we write $0,1$ for its bottom and top. Put $z_v=m\Pr(C_1=v\mid Q)$, so $0<z_v\le 1$. Use $\langle f\rangle$ for the expectation of $f(z_{C_1})$, including over $Q$. Set $g=\langle-\log z\rangle$, $A=\E \log u(0,Q)$. Order vertices by descending $z$, breaking ties consistently. Call the first vertex $s_i$ of $C_i$ outside $C_{i-1}$ the pivot at step $i$. The first $i$ pivots form a basis $S_i$ of $E(C_i)$. By Lemma~\ref{lem:switch} and the choice of $s_i$, for every increasing $f$ one has $\E f(z_{s_i})\ge\langle f\rangle$.
+
+We use the independent red and blue colouring of Section~\ref{sec:local}. Assign red probabilities $0<r_v<1$ to the vertices and set $w_v=\frac12\log r_v-\log(1-r_v)$. At each face $Y$ of rank $i>0$, fix a basis $S$ of vertices and a probability distribution $\pi^Y$ supported on $S$, positive on every member. Then
+\begin{equation}\label{eq:pr1}
+ A\le \E \sum_v -\log(1-r_v)-
+ \sum_{i=1}^m\E \log\left(i\sum_{v\in S\setminus B}\pi^Y_v e^{w_v}\right).
+\end{equation}
+Here $Y=C_i$, $B=C_{i-1}$ and $S$ is the basis assigned to $Y$. To prove~\eqref{eq:pr1}, take independent uniform labels in the unit interval at each rank. At face $Y$ partition the unit interval into pieces of lengths $\pi^Y_v$ and select the indicated pivot $v$. For each fixed label tuple keep just those flags for which every pivot lies outside the preceding face. For either sign, as in the proof of Lemma~\ref{lem:signs}, the events requiring pivots of that sign red and all vertices outside the selected basis blue are disjoint over the kept flags. The signed comparison applies since the label and the face specify the pivot, and the comparison vector can be chosen generic simultaneously for the finitely many possibilities, with no zero coefficients. In fact the proof only needs the pivots to agree from step $i$ upwards when the last differing rank is $i-1$. The geometric mean of the two event probabilities at a kept flag is $\prod_v(1-r_v)$ times the product of $e^{w_v}$ over its pivots. By AM--GM these means sum to at most one. Integrate over the labels. At each step the resulting factor for a flag is $\sum_{v\in S\setminus B}\pi_v^Y e^{w_v}$. Apply AM--GM over flags and divide out $m!$ to obtain~\eqref{eq:pr1}.
+
+Fix $c=.01,\ z_M=.86,\ R=.022$ and a tangent parameter $q\in[.69,.79]$. Vertices with $z_v\ge c$ are active. Put
+\begin{align*}
+ r(z)={}&\frac{\min(z,z_M)}{2-\min(z,z_M)},\quad
+ w(z)=\tfrac12\log r(z)-\log(1-r(z)),\\
+ D(z)={}&w(q)-w(\max(z,c)),\quad J(z)=e^{D(z)}-1-D(z).
+\end{align*}
+Then $w+D$ is nondecreasing and constant on the active range, and $D$ is nonincreasing. Define $L(z)=-\frac12\log r(z)-(1/z-1)\log(1-r(z))$. Let $\epsilon=\langle {\bf 1}_{z<c}\rangle$ and $u_*=\langle {\bf 1}_{z<c}(-\log z)\rangle$.
+
+Given $S_i$ in $Y=C_i$, call an active member $v$ good if some facet of $Y$ misses $v$ and contains every other active member of $S_i$. Let $d_i$ be the expected number of good members divided by $i$. With $I_m=\{i:(1-R)m<i\le m\}$,
+\begin{equation}\label{eq:pr2}
+ A/m \le \langle L\rangle + (|I_m|/m)\langle J\rangle
+ -\frac{\log 2}{m}\sum_{i\in I_m}(1-d_i-\epsilon).
+\end{equation}
+
+To see this, use $r_v=r(z_v)$ in~\eqref{eq:pr1}. For $i\notin I_m$ take the ordinary greedy basis at $Y$ with uniform $\pi^Y$. The $i$-th log term in~\eqref{eq:pr1} is at least $w(z_{s_i})$, hence at least $\langle w\rangle$ in expectation. For $i\in I_m$ take as the fixed basis at $Y$ a fresh sample of $S_i$ conditional on $Y,Q$, independently of $C$, and average~\eqref{eq:pr1} over these choices. On that basis $S$ use probabilities proportional to $e^{D(z_v)}$.
+
+For fixed $Y,S$ we can couple the facet $B$ in a uniform flag of $Y$ to a vertex $v$ uniform on $S$ so that $v$ always lies outside $B$. Indeed for any $T\subseteq S$ the facets containing $T$ have probability at most $(i-|T|)/i$. Their supporting forms annihilate $T$, and the dual promotion basis contains at most $i-|T|$ independent forms of this kind, each of its $i$ positions having the facet marginal. Here the dual cone is sliced to give the dual polytope, and rank one is immediate. Thus the probability of missing some member of $T$ is at least $|T|/i$. Replicate both sides in proportion to the rational marginals and apply Hall's marriage theorem.
+
+If the matched member $v$ is active and not good, then another active member lies outside $B$, with the same $w+D$. Hence the logarithm in~\eqref{eq:pr1} is at least
+\[
+ w(z_v)+D(z_v)+{\bf1}_{v\ {\rm active,\ not\ good}}\log2
+ -\log\left(i^{-1}\sum_{v'\in S} e^{D(z_{v'})}\right).
+\]
+Use $\log x\le x-1$ on the final logarithm. The average of $w+D-e^D+1=w-J$ over the basis is at least $\langle w-J\rangle$ in expectation, by monotonicity and promotion on the fresh flag. The expected inactive fraction is at most $\epsilon$ by the same argument. This proves~\eqref{eq:pr2}, since $-\E\sum_v\log(1-r_v)/m-\langle w\rangle=\langle L\rangle$.
+
+\subsection*{Recovering a weighted face from a flag}
+
+Put $Z_Q(t)=\sum_{X\le Q}u(0,X)t^{\rk X}$ and write $h(x)=D(1,x)$ for binary entropy, with $D$ as in Section~\ref{sec:limit}. For $t\ge1$ let $f=\frac12\log(1+1/t)$, $\delta=1/(2+2t)$. For any $j\in I_m$ put $p=j/m$. Then
+\begin{equation}\label{eq:pr3}
+ \begin{aligned}
+ \frac1m\E \log\frac{Z_Q(t)}{u(0,Q)} &\ge
+ p\log t+p d_j f\\
+ &\quad-p[u_*+\epsilon(1-\log p+\log t)+E_p(\epsilon)]\\
+ &\quad -(1-p)\log\frac{2\sqrt{M B}}p-\frac{2\log(j+1)}m,             \\
+ E_p(x)&=x\left[2\log(2e/x)+\log(1+1/(pc))\right],\\
+ M&=e^g-p(1-\delta)(1-c\epsilon e^g),\quad B=1-p+p\delta+p\epsilon .
+ \end{aligned}
+\end{equation}
+Here $E_p(0)=0$. We prove the bound by encoding a flag and a set of deletions.
+
+Use the actual greedy pivots $s_1,\ldots,s_m$. Fix a generic vector in the homogenized span as in the proof of Lemma~\ref{lem:signs}. Avoid zero coefficients and the comparison hyperplanes for all pairs with common pivots from their last difference upwards. Choose one sign uniformly, independently of the flag. Call pivots of that sign required and the others optional. Independently delete each good optional member of $S_j$ with probability $1/(1+t)$. Intersect in $C_j$ one predetermined witnessing facet for each deletion, obtaining $X$ (take $C_j$ for no deletions). Denote the deletion set by $H$. The active pivots in $S_j$ outside $X$ are exactly $H$. Let $I$ be all inactive pivots in $S_j$, $s=\rk X$, and $k=|S_j\cap X|$. Then
+\[
+ j-|H|-|I|\le k\le s\le j-|H|.
+\]
+The upper bound follows because the chosen supporting forms are independent on the deleted members. Also $\E |H|=\delta j d_j,\ \E |I|\le j\epsilon$. Given $Q$ and the sign, the flag and deletions have entropy, after averaging, $\E \log F(Q)+\frac12 j d_j h(1/(1+t))$.
+
+\emph{Encoding the tail.} Record $X$ and $I$. The entropy of $I$ is at most $j[u_*+\epsilon(1-\log p)]$. Indeed for each inactive vertex let $a_v$ be its membership probability conditional on $Q$. Use $h(a)\le a(1-\log a)\le -a\log b+b$ at $b=pz_v$, then use promotion and the priority order to bound the expected total of $-\log z_v$ on $I$ by $j u_*$.
+
+For $i>j$ record either the actual identity of a required pivot $s_i$ or, if optional, its index in the greedy vertex basis of $C_i$ modulo the span of $X$, of size $i-s$. It belongs to this basis since all earlier vertices in the chosen order lie in $C_{i-1}$, as does $X$. This record determines the tail of faces from $C_j$ upwards. Otherwise, at the largest differing rank $i-1\ge j$ the pivots from $i$ upwards agree. The proof of Lemma~\ref{lem:signs} gives a required pivot of one flag in its rank-$(i-1)$ face outside the other. Such a pivot must lie in $X$, be in $I$, or be explicitly named in both tail records. All three alternatives are impossible. In the last case the named pivot is at the same earlier step for both flags.
+
+For the entropy cost, give required identities $v\notin X$ weights $z_v$ and the $i-s$ optional indices weight $a>0$ each, normalizing by their total. Use the expected negative log of this reference probability to bound the conditional entropy. The mean cost at step $i$ is at most
+\[
+ \E \log\left(m-\sum_{v\in X}z_v+a(i-s)\right)
+ +g/2-(\log a)/2 .
+\]
+This uses the uniform sign before conditioning on $X$, and $\E (-\log z_{s_i})\le g$. We have $\E (i-s)\le m B$. Also $\E \sum_{v\in X} z_v\ge j(1-\delta)(e^{-g}-c\epsilon)$, since every active prefix pivot is retained with probability at least $1-\delta$ before choosing the sign, and $\E z_{s_i}\ge\langle z\rangle\ge e^{-g}$. By Jensen the first term is at most $\log(m(e^{-g}M+aB))$. Choose $a=e^{-g}M/B$. The total cost for these steps is at most
+\[
+ \log(m!/j!)+(m-j)\log(2\sqrt{MB}/p),
+\]
+using $i>j=pm$.
+
+\emph{Encoding the prefix.} Record $k$, the $k$ positions where $s_i\in X$ for $i\le j$, and the ordered sequence of the vertices there. At other prefix positions record the index of the pivot in the greedy basis of $C_i$ modulo the span of the previously recorded members of $X$. All earlier vertices and this span lie in the preceding facet. If $a$ positions were recorded before step $i$, this index is at most $i-a$. The ranges thus multiply to at most $(j-k)!$.
+
+If two flags with the same records differ at a largest rank $i-1<j$, the pivots from step $i$ upwards agree. Every required prefix pivot belongs to the recorded sequence or $I$, hence belongs to both selected bases. The signed comparison would force a required pivot of one prefix absent from the other basis, impossible. Finally $H$ is recovered from the flag and $X$.
+
+It remains to count the ordered sequence at fixed $X,I,k$. Let $l=s-k$, $L_*=m/c+j$. There are at most $L_*$ candidate vertices, since each is active or in $I$. Form successive joins $Y_a$ of the first $a$ vertices in $X$, starting at the bottom. Each step increases rank. The next vertex is uniquely determined by the previous and next join. It is the earliest vertex of $Y_a$ whose join with $Y_{a-1}$ equals $Y_a$. Indeed any earlier vertex in $Y_a$ lies in the preceding face of the original flag, which contains $Y_{a-1}$ but does not contain $Y_a$.
+
+Give each partial sequence ending at $Y$ weight $F(Y,X)$, the number of complete flags in that interval. If the remaining rank is $b$, the sum of weights of one-step extensions at a drop by one is at most the weight before the extension by the preceding uniqueness. At a drop of $r\ge2$ it is at most $L_*(b-r)!/b!$ times the weight before the extension by monotonicity of $u$. This factor is at most $\prod_{a=b-r+1}^{b-1} L_*/[a(a+1)]$, since the extra factors $L_*/a$ are at least one. A terminal remaining rank $b'$ allows division by $b'!$ because every terminal weight is at least that large. Bound $1/b'!$ by $\prod_{a=1}^{b'} L_*/[a(a+1)]$, using $L_*\ge s+1$. Record $b'$ as well as $k$. For fixed $b'$ the skipped positive ranks, including the terminal ranks $1,\ldots,b'$, form an $l$-subset of $[s]$ and determine the drop pattern. Thus the number of ordered sequences is at most
+\[
+ F(0,X)\,L_*^l\sum_{|U|=l,\ U\subseteq[s]}\prod_{a\in U}a^{-2}
+ \le F(0,X)\,L_*^l(2e/l)^{2l}.
+\]
+For $l>0$ evaluate $\prod_{a\ge1}(1+x/a^2)\le\exp(\pi\sqrt{x})$ at $x=(l/2)^2$, using $\pi<4$. The product bound follows by comparing the log sum to its integral starting at zero and integrating by parts. For $l=0$ the factor is one.
+
+Including positions and quotient labels gives, at fixed $k,b'$, at most
+\[
+ \binom jk(j-k)!\,s!\,u(0,X)L_*^l(2e/l)^{2l}
+ \le j!\,u(0,X)\exp(j E_p(l/j))
+\]
+possibilities, since $s!/k!\le j^l$. The concave increasing function $E_p$ on $[0,1]$ and $\E l\le j\epsilon$ give the claimed average cost. Add $2\log(j+1)$ to record $k,b'$. Combining the costs with
+$\E \log Z_Q(t)\ge \Hh(X\mid Q)+\E [\log u(0,X)+s\log t]$
+and using $s\ge j-|H|-|I|$ gives~\eqref{eq:pr3}.
+
+\subsection*{From a pair of intervals to a stronger line}
+
+We return to the products of Section~\ref{sec:limit}. Suppose for a contradiction that $B_0=2.403$ satisfies $\Lambda\le\log B_0$ and $U\ge\log2$. Let $n$ be the rank of a product tending to infinity. In this section $m$ denotes a rank, and $A_m$ denotes $\E\log u(0,C_m)$ averaged over the two orientations. For $.3n\le m\le n/2$, choose as $Q$ the dual of that lower interval in the random orientation. Thus $A=A_m,\ g=A_m-A_{m-1}$ by the flag chain rule. Put $b=1-2m/n$.
+
+Take $T\ge1,\ k>0,\ t=T-kb\ge1,\ \tau=2kb$. In the full lattice, sum
+\[
+ Z_{[0,F]^\vee}(t)\ u(F,G)\tau^{bn}\ Z_{[G,1]}(t)
+\]
+over incident $F,G$ of ranks $m,n-m$. At $b=0$ read the middle power as 1. For fixed interval $[X,Y]$ of gap $a$, the contribution after expanding the two $Z$'s is at most $u(X,Y)(2t+\tau)^a$, by the multinomial count of ways of breaking its flags into three parts. By Lemma~\ref{lem:priced-interval} with $2t+\tau=2T$, the total sum is at most the lattice size to the power $\lambda=\log_2(2+2T)$. On the other hand, the pair $F,G$ in a uniform flag has probability proportional to $u(0,F)u(F,G)u(G,1)$, with sum of weights $\binom{n}{m,bn,m}u(0,1)$. Jensen in both orientations therefore gives
+\[
+ \frac1m\E \log\frac{Z_Q(t)}{u(0,Q)}
+ \ \le\ \tfrac12\log(t(1+t))-\omega(b)+o(1),
+\]
+where, writing $y=b/(1-b)$,
+\begin{equation}\label{eq:pr4}
+ \begin{aligned}\omega(b)&=(1+y)(\log2-\lambda\log B_0)+y\log(2k)+\log2
+ \\ &\quad+\tfrac12\log[(T-(k-T)y)(1+T+(1+T-k)y)].\end{aligned}
+\end{equation}
+Indeed Stirling gives $\log2+h(b)+(1-b)\log2+b\log\tau$ as a lower bound up to $o(1)$ for the log normalizer with $\tau^{bn}$ divided by $n$. The two outside terms give $1-b$ times the expected log ratio per rank, since reversing orientation exchanges the two intervals. Formula~\eqref{eq:pr4} is concave in $y$, hence minimized at one of the endpoints on a closed subinterval. Errors here are uniform for the ranges below.
+
+For a tangent parameter $q$, let
+\[
+ \mu(q)=q^{-1}\log((1-q/2)/(1-q)),\qquad
+ a(q)=\Phi(-\log q)+\mu(q)\log q .
+\]
+Abbreviate $\mu=\mu(q),\ a=a(q)$ and put
+$S=\mu g+a-A_m/m\ge0$ by Proposition~\ref{prop:local} and Jensen.
+On a row $b_1\le b\le b_2\le .4$ choose parameters as specified below. The needed estimates are
+\begin{equation}\label{eq:pr5}
+ \begin{array}{rl}
+ a-\mu\log z-L(z)-R J(z)&\ge0 \quad(c\le z\le1),\\
+ a-\mu\log z-L(z)-R J(z)&\ge K+\beta\log(c/z)\quad(0<z<c),
+ \end{array}
+\end{equation}
+where $K=a-\mu\log c-L(c)-R J(c)$, $\beta=\mu-\mu(c)>0$. The second follows by the tangent at $-\log c$, since $J$ is constant there and $L(z)=\Phi(-\log z)$ for $z\le z_M$. Over $[z_M,1]$ the difference is concave in $-\log z$ so check the endpoints. On $[c,z_M]$ both $J$ and $K_0(z)=a-\mu\log z-\Phi(-\log z)$ vanish at $q$ and are monotone away from $q$. It suffices to check $|J'|\le |K_0'|/R$. Writing $s(z)=\sqrt{z(2-z)}$, the ratio away from $q$ is at most
+\begin{equation}\label{eq:pr6}
+ \frac{(2-z-q)(1-3z/4)(1-3q/4)}
+ {(1-q)s(z)[(1-q)s(z)+(1-z)s(q)](1-z)(2-z)(3/8)}.
+\end{equation}
+Indeed $w'=1/[z(1-z)(2-z)]$, and rationalizing $1-e^D$ and using
+\[
+ \frac{\mu(z)-\mu(q)}{z-q}
+ =\int_{1/2}^1\frac{x\,dx}{(1-xz)(1-xq)}
+ \ \ge\ \frac{3/8}{(1-3z/4)(1-3q/4)}
+\]
+gives~\eqref{eq:pr6}. The integrand is convex by its power series. The checker bounds~\eqref{eq:pr6} on rectangles by endpoints.
+
+Write $\overline{d}$ for the arithmetic mean of $d_j$ over $I_m$. Then \eqref{eq:pr2}, \eqref{eq:pr5} and boundedness of $J$ give
+\begin{equation}\label{eq:pr7}
+ S\ge K\epsilon+\beta(u_*+\epsilon\log c)
+       +R(\log2)(1-\overline d-\epsilon)-o(1).
+\end{equation}
+For the separate estimate $\epsilon\le S/K$, use~\eqref{eq:pr1} with greedy bases at every step, giving $A/m\le\langle L\rangle$, or directly Section~\ref{sec:local}. This avoids assuming $1-\overline d-\epsilon$ is positive.
+
+It suffices to handle $S\le .001$. The checker verifies $K>1$ and that at $g=\log V,\ V=1.04/q$ the tangent exceeds $\Phi$ by more than .001. Thus $\epsilon\le.001$. The difference increases to the right of the tangency point, so $e^g\le V$ as well. Set $p_0=1-R,\ t_-=T-kb_2,\ t_+=T-kb_1,\ f_+=\frac12\log(1+1/t_-),\ \delta_+=1/(2+2t_-)$. In~\eqref{eq:pr3} take
+\[
+ M_+=V-p_0(1-\delta_+)(1-.001 c V),\quad
+ B_+=1-p_0+p_0\delta_++p_0\cdot .001
+\]
+as upper bounds. Define
+\[
+ \begin{gathered}H=\frac R2\left[\tfrac12\log(t_+(1+t_+))+
+                 \log(2\sqrt{M_+ B_+}/p_0)\right],\\
+ P=\frac{f_+}{R\log2},\qquad \chi=\min(\omega(b_1),\omega(b_2)).\end{gathered}
+\]
+Compare~\eqref{eq:pr4} with the average of~\eqref{eq:pr3} over $I_m$, using mean $1-p=R/2+o(1)$. This yields
+\[
+ \chi\le H+f_+(1-\overline d)+u_*+
+ \epsilon(1-\log p_0+\log t_+)+E_{p_0}(\epsilon)+o(1).
+\]
+Substitute~\eqref{eq:pr7}. The checker verifies
+\[
+ P\beta\ge1,\qquad
+ PK\ge f_+-\log c+1-\log p_0+\log t_+
+          +2\log(2e)+\log(1+1/(p_0c))+20 .
+\]
+Thus $\chi\le H+PS+.00004+o(1)$, since
+$2\epsilon\log(1/\epsilon)-20\epsilon\le 2 e^{-11}<.00004$.
+Consequently throughout the row
+\begin{equation}\label{eq:pr8}
+ \begin{gathered}A_m/m\le \mu(A_m-A_{m-1})+a-\sigma+o(1),\\
+ 0\le \sigma\le\min(.001,\max(0,(\chi-H-.00004)/P)).\end{gathered}
+\end{equation}
+
+\subsection*{Final calculation}
+
+For $i=0,\ldots,61$ set $b_1=i/100,\ b_2=(i+1)/100,\ x=(b_1+b_2)/2,\ v=(1-b_1)/2,\ t=(1-b_2)/2$, and take
+\[
+ q=(78095-x(15386+x(13690-x(2480-19657x))))/10^5 .
+\]
+For $i<40$, set $T=1.9+b_1/2,\ k=T/(1-1/(2+2T))$. Take $\sigma$ in~\eqref{eq:pr8} by rounding a certified lower bound on its upper limit down to a multiple of $10^{-6}$. For $i\ge40$ set $\sigma=0$ by Lemma~\ref{lem:rec}.
+
+Starting at $w=\frac12\log(4/B_0)$, update in each row
+\[
+ w\gets \rho w+\frac{a-\sigma}{\mu-1}(\rho v-t),
+ \qquad \rho=(t/v)^{1/\mu}.
+\]
+Take a common subsequence for the finitely many profile values as in Section~\ref{sec:limit}. The error in~\eqref{eq:pr8} is uniform, so Lemma~\ref{lem:line} gives the same recursion for profile upper bounds. Indeed each one-rank error is $o(1)$ after dividing the inequality by $\mu$, and the resulting total is $o(n)$ before scaling. By \eqref{eq:L1}, $\Delta=A(1/2)-\frac12\log(4/B_0)\ge0$. If $A(v)\le w+\Delta$ before a row, then $A(t)$ is at most the updated $w$ plus $\rho\Delta\le\Delta$. At the end $A(.19)\le w+\Delta$. Hence \eqref{eq:L2} yields
+$\Lambda\ge h(.38)+\log(4/B_0)-2w>\log B_0+5\cdot10^{-6}$, a contradiction. The centrally symmetric case follows from Theorem~\ref{thm:input}.\qed
+
+\medskip
+The command \texttt{python3 check/priced.py} verifies the numerical steps. It uses rational intervals rounded outwards to multiples of $10^{-20}$, the logarithm series of Section~\ref{sec:main} through degree 49 after reduction to $[1,2]$, integer square roots, and the alternating series bounds at degrees 16 and 17 for $e^{-x}$ on $[0,1]$. It tests \eqref{eq:pr6} on the 850 rectangles with sides of length $.01$ in $[.01,.86]\times[.69,.79]$ and checks all the remaining scalar inequalities row by row. For $\sigma$ it rounds down from a certified lower endpoint. The final margin exceeds $7.63\cdot10^{-6}$.
+
 \section*{Contributions and use of AI}
 
-The mathematics was found and written by AI systems run by Mack Grenfell, who set the problem. GPT-6.3 Astra, working in Codex, found the inequalities, the constants and the polytopes of Section~\ref{sec:obstruction}, wrote the Lean proof and adapted Kitamura's. Claude Opus~5.6 checked the arguments again, wrote the first edition and its tests, and rebuilt the Lean proof. In this revision OpenAI Codex replaced the probabilistic count with the finite argument of Section~\ref{sec:obstruction}, formalized that theorem and added the checks for both certificates. Other Codex agents checked the argument and the arithmetic. No person has checked the proofs. The paper has not been peer reviewed. Lean has checked what is listed in Section~\ref{sec:lean}, and nothing else.
+The mathematics was found and written by AI systems run by Mack Grenfell, who set the problem. GPT-6.3 Astra, working in Codex, found the inequalities, the constants and the polytopes of Section~\ref{sec:obstruction}, wrote the Lean proof and adapted Kitamura's. Claude Opus~5.6 checked the arguments again, wrote the first edition and its tests, and rebuilt the Lean proof. In the second edition OpenAI Codex replaced the probabilistic count with the finite argument of Section~\ref{sec:obstruction}, formalized that theorem and added the checks for both certificates. For this third edition Codex agents found and wrote Section~\ref{sec:priced} and its exact checker. Other Codex agents checked the arguments and the arithmetic. No person has checked the proofs. The paper has not been peer reviewed. Lean has checked what is listed in Section~\ref{sec:lean}, and nothing else.
 
 \begingroup\small
 \begin{thebibliography}{99}\raggedright

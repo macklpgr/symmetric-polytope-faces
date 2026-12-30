@@ -2,7 +2,9 @@
 
 Count the nonempty faces of a polytope, including the polytope itself. A cube has 27 in dimension three and 3^d in dimension d. In 1989 Gil Kalai conjectured that every centrally symmetric d-polytope has at least that many.
 
-> **Theorem.** Every centrally symmetric convex polytope of dimension d ≥ 1 has more than **2.4028988^d** nonempty faces.
+> **Theorem.** Every centrally symmetric convex polytope of dimension d ≥ 1 has more than **2.403^d** nonempty faces.
+
+The proof at 2.403 uses ordinary mathematics and an [exact rational calculation](check/priced.py). Lean proves the bound at 2.4028988. The improvement in the base is small, 0.0001012.
 
 A complete flag is a chain with one face of each dimension. The proof uses symmetry only to obtain at least 2^d d! flags. K. Kitamura proved this flag bound in Lean. It also follows from the symmetric Mahler inequality and a theorem of M. Winter. The passage from flags to faces applies to every convex polytope.
 
@@ -12,6 +14,10 @@ A complete flag is a chain with one face of each dimension. The proof uses symme
 - [Lean statements](lean/Main.lean) · [Axiom report](lean/audit.txt) · [Exact checks](check/certificate.py) · [Examples](check/polytopes.py)
 
 [Bondarenko and Poliakova](https://arxiv.org/abs/2612.40105) proved the first bound with base above 2 in all dimensions. Their paper is the starting point for this work. They also announce 2.4^d without giving the proof. Their argument may overlap with ours.
+
+## What changed in v1.2.0
+
+The final section of the paper improves the flag-to-face bound. At each step of a flag, we allow several choices of vertex. If few choices are available, we can often recover a face after removing some of those vertices. Counting these faces with weights improves 40 of the 62 estimates used in the new calculation. The [previous edition](https://github.com/macklpgr/symmetric-polytope-faces/releases/tag/v1.1.0) and this one have identical Lean sources.
 
 ## What changed in v1.1.0
 
@@ -49,15 +55,16 @@ From the repository root, with Python 3.11 or later and no extra packages, run
 python3 check/fine.py
 python3 check/certificate.py
 python3 check/polytopes.py
+python3 check/priced.py
 ```
 
-The first command regenerates all 296 rows. Divide the seven columns by 10^18 to get the two ranks, the incoming and outgoing heights, the intercept, the tangent point parameter and the slope, in that order. Pages 12–13 derive the two sign cases and the endpoint tests. The second command checks the saved rows with rational intervals, compares them with the regenerated rows and verifies the circulation in Table 2. The third tests 44 polytopes, three products and six small sections. The expected results are [certificate.txt](check/certificate.txt) and [polytopes.txt](check/polytopes.txt).
+The first command regenerates all 296 rows. Divide the seven columns by 10^18 to get the two ranks, the incoming and outgoing heights, the intercept, the tangent point parameter and the slope, in that order. Pages 12–13 derive the two sign cases and the endpoint tests. The second command checks the saved rows with rational intervals, compares them with the regenerated rows and verifies the circulation in Table 2. The third tests 44 polytopes, three products and six small sections. The fourth checks 850 derivative rectangles, the 62 estimates and a positive final margin above 0.000005. The expected results for the second and third commands are [certificate.txt](check/certificate.txt) and [polytopes.txt](check/polytopes.txt).
 
-To rebuild the paper, extract the release asset `source.zip` and run `SOURCE_DATE_EPOCH=1798585200 tectonic main.tex` with Tectonic 0.17.0.
+To rebuild the paper, extract the release asset `source.zip` and run `SOURCE_DATE_EPOCH=1798632000 tectonic main.tex` with Tectonic 0.17.0.
 
 ## Who did what
 
-The mathematics was found and written by AI systems run by Mack Grenfell. GPT-6.3 Astra, working in Codex, found the inequalities, the constants and the examples, wrote the Lean proof and adapted Kitamura's to a newer version of Lean. Claude Opus 5.6 checked the arguments again, wrote the paper and the tests, and rebuilt the Lean proof for the first edition. OpenAI Codex developed the finite count, formalized the obstruction and prepared the revised manuscript and certificate checks. Other Codex agents checked the argument and the arithmetic.
+The mathematics was found and written by AI systems run by Mack Grenfell. GPT-6.3 Astra, working in Codex, found the inequalities, the constants and the examples, wrote the Lean proof and adapted Kitamura's to a newer version of Lean. Claude Opus 5.6 checked the arguments again, wrote the paper and the tests, and rebuilt the Lean proof for the first edition. OpenAI Codex developed the finite count, formalized the obstruction and prepared the revised manuscript and certificate checks. Codex agents wrote the new flag comparison and the exact checker for v1.2.0. Other Codex agents checked the arguments and the arithmetic.
 
 No person has checked the proofs, and the paper has not been peer reviewed. If you find a mistake, please open an issue.
 
