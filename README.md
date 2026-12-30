@@ -1,44 +1,63 @@
 # Centrally symmetric polytopes have more than 2.4^d faces
 
-In 1989 Gil Kalai conjectured that a centrally symmetric convex polytope of dimension d has at least 3^d nonempty faces, counting the polytope itself. The cube has exactly that many. The conjecture is known up to dimension five and open from dimension six.
+Count the nonempty faces of a polytope, including the polytope itself. A cube has 27 in dimension three and 3^d in dimension d. In 1989 Gil Kalai conjectured that every centrally symmetric d-polytope has at least that many.
 
-> **Theorem.** Every centrally symmetric convex polytope of dimension d ≥ 1 has more than **2.40286^d** nonempty faces.
+> **Theorem.** Every centrally symmetric convex polytope of dimension d ≥ 1 has more than **2.4028988^d** nonempty faces.
 
-With a longer list of steps, checked only in Lean, the number becomes **2.4028988^d**.
+A complete flag is a chain with one face of each dimension. The proof uses symmetry only to obtain at least 2^d d! flags. K. Kitamura proved this flag bound in Lean. It also follows from the symmetric Mahler inequality and a theorem of M. Winter. The passage from flags to faces applies to every convex polytope.
 
-Symmetry is used only once, through the number of complete flags (chains vertex ⊂ edge ⊂ … ⊂ polytope). A centrally symmetric polytope has at least 2^d d! of them. That is Kalai's flag conjecture, and other people proved it: K. Kitamura in Lean, and it also follows from the symmetric Mahler inequality with a theorem of M. Winter. What is new here is the step from flags to faces, which holds for every convex polytope. The paper also shows how far this route can go: there are polytopes in all large dimensions with that many flags and fewer than 2.4353^d faces.
+**What flags alone can tell us.** For every sufficiently large d, some d-dimensional section of a cyclic polytope has at least 2^d d! flags and fewer than 2.4353^d nonempty faces. No symmetry is claimed for these examples. Kalai’s conjecture remains open.
 
-- The paper: [PDF](paper/main.pdf), [source](paper/main.tex), [Hexagon 2612.10292](https://hexagonmath.org/2612.10292), [interactive page](https://onlytheorems.com/paper/symmetric-polytope-faces)
-- The Lean proof: [Main.lean](lean/Main.lean) states the theorems with Mathlib's own notions
-- Tests: [certificate.py](check/certificate.py), [polytopes.py](check/polytopes.py)
+- [Paper](paper/main.pdf) · [TeX](paper/main.tex) · [Hexagon](https://hexagonmath.org/2612.10292) · [Interactive example](https://onlytheorems.com/paper/symmetric-polytope-faces)
+- [Lean statements](lean/Main.lean) · [Axiom report](lean/audit.txt) · [Exact checks](check/certificate.py) · [Examples](check/polytopes.py)
 
-A. Bondarenko and D. Poliakova were the first to get a base above 2 in all dimensions, and [their paper](https://arxiv.org/abs/2612.40105) is the starting point of this one. They also announce the bound 2.4^d, without a proof. We don't know their argument, and it may overlap with ours.
+[Bondarenko and Poliakova](https://arxiv.org/abs/2612.40105) proved the first bound with base above 2 in all dimensions. Their paper is the starting point for this work. They also announce 2.4^d without giving the proof. Their argument may overlap with ours.
 
-## Check it yourself
+## What changed in v1.1.0
 
-You need [Lean](https://lean-lang.org/install/). The first build takes a while.
+Theorem 4 now has a Lean proof. The new counting argument uses four lists of exits with fixed multiplicities. Concatenating the resulting walks and appending one-block loops gives the required dimension directly. The base in Theorem 1 is unchanged from the [first edition](https://github.com/macklpgr/symmetric-polytope-faces/releases/tag/v1.0.0), which gave 2.40286 in eight steps and 2.4028988 in 296.
+
+| Result | Where to look |
+| --- | --- |
+| Symmetric and flag bounds, including the fine version | [Main.lean](lean/Main.lean), theorem names ending in `_fine` |
+| Moment curve, polynomial map and positive weights | [Moments.lean](lean/Kalai/Moments.lean) |
+| Recovering and counting section faces | [Carrier.lean](lean/Kalai/Carrier.lean), [Slice.lean](lean/Kalai/Slice.lean) |
+| Distinct complete flags and their dimensions | [Survival.lean](lean/Kalai/Survival.lean), [SectionFlags.lean](lean/Kalai/SectionFlags.lean) |
+| Circulation and padding to every large dimension | [Tours.lean](lean/Kalai/Tours.lean), [Paths.lean](lean/Kalai/Paths.lean) |
+| Explicit sections and the final statement | [Kalai.Section.obstruction](lean/Kalai/Obstruction.lean), [flag_count_obstruction](lean/Main.lean) |
+
+Lean proves Theorems 1–4. It uses the case of Lemma 15 with r − J ≥ M and a positive first mark. The general lemma is proved in the paper. The alternative deduction from Kuperberg and Winter and the floating-point limiting estimates are outside the formal proof.
+
+## Check the proofs
+
+Install [Lean](https://lean-lang.org/install/). The package pins Lean and Mathlib 4.37.1. Run from a clean checkout.
 
 ```sh
 cd lean
+export LEAN_NUM_THREADS=2
 lake exe cache get
 lake build
+lake env lean Audit.lean
+LEAN_NUM_THREADS=1 lake env leanchecker -v Kalai Main Audit Funk OAI
 ```
 
-The build ends with the axioms behind each theorem. They should be `propext`, `Classical.choice` and `Quot.sound`, the standard three. Our build of this folder on 28 December 2026 passed, with the output in [lean/audit.txt](lean/audit.txt). Lean covers the bounds, including Kitamura's theorem on flags. It does not cover the examples with fewer than 2.4353^d faces.
+The build checks the proofs. The audit reports only `propext`, `Classical.choice` and `Quot.sound`. The last command separately replays project and vendored declarations against their imports with Lean’s kernel.
 
-The tests need only Python 3.
+From the repository root, with Python 3.11 or later and no extra packages, run
 
 ```sh
-cd check
-python3 certificate.py   # every number in the proof, in exact arithmetic, under a second
-python3 polytopes.py     # the lemmas on 44 small polytopes, about half a minute
+python3 check/fine.py
+python3 check/certificate.py
+python3 check/polytopes.py
 ```
 
-Both ran on this version, with the output in the `.txt` files next to them.
+The first command regenerates all 296 rows. Divide the seven columns by 10^18 to get the two ranks, the incoming and outgoing heights, the intercept, the tangent point parameter and the slope, in that order. Pages 12–13 derive the two sign cases and the endpoint tests. The second command checks the saved rows with rational intervals, compares them with the regenerated rows and verifies the circulation in Table 2. The third tests 44 polytopes, three products and six small sections. The expected results are [certificate.txt](check/certificate.txt) and [polytopes.txt](check/polytopes.txt).
+
+To rebuild the paper, extract the release asset `source.zip` and run `SOURCE_DATE_EPOCH=1798585200 tectonic main.tex` with Tectonic 0.17.0.
 
 ## Who did what
 
-The mathematics was found and written by AI systems run by Mack Grenfell. GPT-6.3 Astra, working in Codex, found the inequalities, the constants and the examples, wrote the Lean proof and adapted Kitamura's to a newer version of Lean. Claude Opus 5.6 checked the arguments again, wrote the paper and the tests, and rebuilt the Lean proof.
+The mathematics was found and written by AI systems run by Mack Grenfell. GPT-6.3 Astra, working in Codex, found the inequalities, the constants and the examples, wrote the Lean proof and adapted Kitamura's to a newer version of Lean. Claude Opus 5.6 checked the arguments again, wrote the paper and the tests, and rebuilt the Lean proof for the first edition. OpenAI Codex developed the finite count, formalized the obstruction and prepared the revised manuscript and certificate checks. Other Codex agents checked the argument and the arithmetic.
 
 No person has checked the proofs, and the paper has not been peer reviewed. If you find a mistake, please open an issue.
 

@@ -1,10 +1,11 @@
 """Exact check of the numbers in the paper. Rational arithmetic only.
 
-Section 7: the eight steps behind N > 2.40286^d (and the seven steps for the
-flag bound (pi/2)^d).  Section 9: the Markov chain behind the obstruction.
+Check the coarse bounds, the 296-step schedule and the integer circulation.
 Logarithms are enclosed in rational intervals; every comparison is exact.
 """
 from fractions import Fraction as Q
+from pathlib import Path
+import re
 
 TERMS = 30
 GRID = 10**24
@@ -136,46 +137,76 @@ def power():
         print(f"p = {m}/{q}: N >= {float(b)}^d from W >= {float(w)}^d")
 
 
-def chain():
-    """The Markov chain of Section 9, probabilities in thousandths."""
-    prob = iter([51, 771, 178, 33, 498, 318, 114, 37, 222, 778, 142, 46, 494, 318])
-    rows = []
+def fine():
+    """Verify the stored Lean schedule independently of the Decimal search."""
+    from fine import schedule
+    grid = Path(__file__).resolve().parents[1] / "lean/Kalai/FineGrid.lean"
+    rows = [tuple(map(int, s.split())) for s in
+            re.findall(r"show check ([0-9 ]+) = true", grid.read_text())]
+    assert len(rows) == 296
+    scale = 10**18
+    w0 = Q("0.254809259636257833")
+    target = log("2.4028988")
+    start = 2*LOG2 - target - I(2*w0)
+    assert start.lo > 0
+    prev = Q(1, 2), w0
+    for row in rows:
+        u, v, w, z, a, p, m = [Q(j, scale) for j in row]
+        assert (v, w) == prev and 0 < u < v and 0 < z < w
+        assert 0 < p < 1 and 0 < m != 1 and 0 < a
+        line(p, m, a)
+        x, y = (m-1)*w + a*v, (m-1)*z + a*u
+        assert 0 < y <= x
+        diff = log(v/u) - m*log(x/y)
+        assert (diff * (m-1)).lo >= 0
+        prev = u, z
+    assert prev == (Q("0.18924782"), Q("0.148132770927746838"))
+    gap = eta(2*u) + 2*(w0-z) - target
+    assert gap.lo > Q(6, 10**11)
+    assert rows == schedule(), "Decimal generator differs from verified schedule"
+    print(f"fine: all 296 rows regenerated and checked, N > 2.4028988^d, "
+          f"endpoint margins {float(start.lo):.3e}, {float(gap.lo):.3e}")
+
+
+def circuits():
+    """Full edge counts in table order. Reserve four specified last exits."""
+    counts = [11098, 167783, 38736, 11120, 167813, 53578, 53579, 38415,
+              12468, 38404, 134586, 38684, 12531, 134575, 43315, 43315]
+    edges = []
     for p in (0, 1):
         for j in (0, 1):
             for q in (0, 1):
-                for w in ((0, 2) if p == q == 0 else (p + q,)):
-                    for b in range(min(w, j) + 1):
-                        rows.append(((p, j), (q, 1 - j + b), w, b,
-                                     w if b else 1, Q(next(prob), 1000)))
-    assert next(prob, None) is None and len(rows) == 14
-    states = [(0, 0), (0, 1), (1, 0), (1, 1)]
-    for s in states:
-        assert sum(x for u, _, _, _, _, x in rows if u == s) == 1
-    # stationary law, by exact elimination
-    A = [[sum((x for u, v, *_, x in rows if u == t and v == s), Q(0)) - (s == t)
-          for t in states] + [Q(0)] for s in states]
-    A[3] = [Q(1)] * 5
-    for i in range(4):
-        k = next(k for k in range(i, 4) if A[k][i])
-        A[i], A[k] = A[k], A[i]
-        A[i] = [x / A[i][i] for x in A[i]]
-        for k in range(4):
-            if k != i:
-                A[k] = [x - A[k][i]*y for x, y in zip(A[k], A[i])]
-    pi = {s: A[i][4] for i, s in enumerate(states)}
-    assert all(x > 0 for x in pi.values())
-    for s in states:
-        assert pi[s] == sum(pi[u]*x for u, v, _, _, _, x in rows if v == s)
-    S = sum(pi[u]*x*w for u, _, w, _, _, x in rows)
-    T = sum(pi[u]*x*b for u, _, _, b, _, x in rows)
-    delta = S - T
-    kappa = sum(((pi[u]*x) * log(Q(c)/x) for u, _, _, _, c, x in rows), I(0))
-    assert T > 0 and S < 2 and delta > 1
-    assert (kappa - LOG2*delta).lo > 0
-    assert (log("2.4353")*delta - 2*LOG2).lo > 0
-    print(f"chain: delta = {float(delta):.6f}, kappa = {float(kappa.lo):.6f}, "
-          f"kappa/log 2 = {float(kappa.lo/LOG2.hi):.6f}, "
-          f"2^(2/delta) = {2**(2/float(delta)):.6f} < 2.4353")
+                for w in ((0, 2) if p == q == 0 else (p+q,)):
+                    for b in range(min(w, j)+1):
+                        for _ in range(w if b else 1):
+                            edges.append((2*p+j, 2*q+1-j+b, w, b))
+    assert len(edges) == len(counts) == 16
+    reserved = [1, 5, 9, 12]
+    residual = counts.copy()
+    outgoing = [0]*4
+    incoming = [0]*4
+    r = J = 0
+    for n, (s, t, w, b) in zip(counts, edges):
+        outgoing[s] += n
+        incoming[t] += n
+        r += n*w
+        J += n*b
+    assert incoming == outgoing
+    for s, e in enumerate(reserved):
+        assert edges[e][:2] == (s, 1)
+        residual[e] -= 1
+    m = [n-1 for n in outgoing]
+    M, k = sum(counts), r-J
+    assert (M, r, J, k) == (1000000, 1776326, 218786, 1557540)
+    assert 2 <= J < r < 2*M and M <= k and min(residual) > 0
+    assert m == [217616, 336972, 172989, 272419]
+    lower = sum(n*log(n) - n for n in m)
+    upper = sum((n+1)*log(n) - n + 1 for n in residual)
+    flags = lower - upper - k*LOG2
+    faces = k*log("2.4353") - 2*M*LOG2
+    assert flags.lo > 100 and faces.lo > 25
+    print(f"circulation: M={M}, r={r}, J={J}, k={k}, "
+          f"log margins > 100 and > 25")
 
 
 if __name__ == "__main__":
@@ -189,5 +220,6 @@ if __name__ == "__main__":
     assert 8*arctan_inv(5, 8) - 2*arctan_inv(239, 3) > Q("1.57079632")
     steps("W >= (pi/2)^d", "1.57079632", "2.213056", "0.215", WEAK)
     power()
-    chain()
+    fine()
+    circuits()
     print("all exact checks passed")

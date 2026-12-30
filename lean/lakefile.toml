@@ -1,5 +1,5 @@
 name = "kalai"
-version = "1.0.0"
+version = "1.1.0"
 allowNonModules = true
 defaultTargets = ["Kalai", "Main", "Audit"]
 

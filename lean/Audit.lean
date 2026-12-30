@@ -33,3 +33,16 @@ The only ones allowed are `propext`, `Classical.choice` and `Quot.sound`. -/
 #print axioms Kalai.Skew.Model.extract
 #print axioms Kalai.Skew.Model.sharp_multi
 #print axioms Kalai.Hull.ordinary_grading
+-- Fine certificate and obstruction
+#print axioms Kalai.Skew.Fine.grid
+#print axioms Kalai.Skew.Fine.finish
+#print axioms Kalai.Section.moments
+#print axioms Kalai.Section.face_bound
+#print axioms Kalai.Section.Model.survives
+#print axioms Kalai.Section.Model.flags
+#print axioms Kalai.Section.section_estimates
+#print axioms Kalai.Section.Tour.circuits
+#print axioms Kalai.Section.rich
+#print axioms Kalai.Section.abundant
+#print axioms Kalai.Section.obstruction
+#print axioms flag_count_obstruction

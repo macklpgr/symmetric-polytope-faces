@@ -1,6 +1,7 @@
 import Kalai.RealHull
 import Kalai.Central
 import Kalai.CentralFine
+import Kalai.Obstruction
 
 /-!
 # The theorems of the paper, stated with Mathlib notions only
@@ -83,3 +84,18 @@ theorem flags_power (p : ℝ) (hp : 2 ≤ p) :
       (faceNumber (convexHull ℝ (V : Set E)) : ℝ) ^ p :=
   Kalai.Hull.flag_real ⟨V, rfl⟩ full dim hd p hp
 end
+
+/-- In every sufficiently large dimension a polytope has at least the
+flag count of the cube but fewer than 2.4353 ^ d nonempty faces.
+No symmetry is asserted. See Kalai.Section.obstruction for the section. -/
+theorem flag_count_obstruction :
+    ∃ d₀ : ℕ, ∀ d : ℕ, d₀ ≤ d → ∃ (n : ℕ) (V : Finset (Fin n → ℝ)),
+      finrank ℝ (affineSpan ℝ (V : Set (Fin n → ℝ))).direction = d ∧
+      2^d * d.factorial ≤ flagNumber (convexHull ℝ (V : Set (Fin n → ℝ))) d ∧
+      (faceNumber (convexHull ℝ (V : Set (Fin n → ℝ))) : ℝ) < 2.4353^d := by
+  obtain ⟨d₀,h⟩ := Filter.eventually_atTop.1 Kalai.Section.obstruction
+  refine ⟨d₀, fun d hd => ?_⟩
+  obtain ⟨M,r,J,_,_,_,_,⟨V,e⟩,dim,flags,count⟩ := h d hd
+  rw [e,affineSpan_convexHull] at dim
+  rw [e] at flags count
+  exact ⟨r+1,V,dim,flags,count⟩

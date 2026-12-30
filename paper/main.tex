@@ -51,10 +51,10 @@
 \begingroup\setlength{\parindent}{0pt}
 {\fontsize{23}{27}\selectfont\bfseries Centrally symmetric polytopes\\have more than $\mathbf{2.4}^{\boldsymbol d}$ faces\par}
 \vspace{8pt}
-{\large Mack Grenfell\hfill{\normalsize 28 December 2026}\par}
+{\large Mack Grenfell\hfill{\normalsize 29 December 2026}\par}
 \endgroup\vspace{11pt}
 \begingroup\small\noindent\textbf{Abstract.}
-Let $P$ be a convex polytope of dimension $d\ge1$ with $N$ nonempty faces, $P$ included, and $F$ complete flags. We prove that $N>\base^d$ if $P$ is centrally symmetric. Kalai conjectured $N\ge3^d$. Symmetry enters only through the bound $F\ge2^dd!$, which is known from recent work of other authors. The new part is a comparison of flags and faces for all convex polytopes: $F\ge2^dd!$ implies $N>\base^d$, and $F\ge(\pi/2)^dd!$, which for symmetric polytopes follows from theorems of Kuperberg and Winter, implies $N>\baseweak^d$. The proof follows a random flag. One entropy inequality compares three faces of the flag, another bounds the number of flags by the entropy of the last facet. The first of them alone gives $(F/d!)\,(2^p-2)^d\le N^p$ for every real $p\ge2$. In the other direction there are polytopes in all large dimensions with $F\ge2^dd!$ and $N<\baseob^d$, so the number of flags alone cannot give $3^d$. The lower bounds are proved in Lean~4, the bound $F\ge2^dd!$ by means of Kitamura's public proof.\par\endgroup
+Let $P$ be a convex polytope of dimension $d\ge1$ with $N$ nonempty faces, $P$ included, and $F$ complete flags. We prove that $N>\base^d$ if $P$ is centrally symmetric. Kalai conjectured $N\ge3^d$. Symmetry enters only through the bound $F\ge2^dd!$, which is known from recent work of other authors. The new part is a comparison of flags and faces for all convex polytopes: $F\ge2^dd!$ implies $N>\base^d$, and $F\ge(\pi/2)^dd!$, which for symmetric polytopes follows from theorems of Kuperberg and Winter, implies $N>\baseweak^d$. The proof follows a random flag. One entropy inequality compares three faces of the flag, another bounds the number of flags by the entropy of the last facet. The first of them alone gives $(F/d!)\,(2^p-2)^d\le N^p$ for every real $p\ge2$. In the other direction there are polytopes in all large dimensions with $F\ge2^dd!$ and $N<\baseob^d$, so the number of flags alone cannot give $3^d$. Lean~4 checks the lower bounds, including Kitamura's proof of the flag bound, and the construction of the examples.\par\endgroup
 
 \section{Results}\label{sec:intro}
 
@@ -78,7 +78,7 @@ Let $P$ be a convex polytope of dimension $d\ge1$.
 \end{enumerate}
 \end{theorem}
 
-The constant in Theorem~\ref{thm:main} and in part (a) comes from a table of eight steps. A longer list of $296$ steps, which is checked only in Lean, raises it to $2.4028988$. This is close to the limit of the method, see the end of Section~\ref{sec:main}.
+The constant in Theorem~\ref{thm:main} and in part (a) comes from a table of eight steps. A longer list of $296$ steps raises it to $2.4028988$. Both calculations are checked in Lean and in rational arithmetic. This is close to the limit of the method, see the end of Section~\ref{sec:main}.
 
 One of the two inequalities behind Theorem~\ref{thm:flags} is purely combinatorial and gives a closed formula. By a \emph{diamond lattice} of rank $n$ we mean a finite graded lattice of rank $n$ in which every interval of rank two has exactly two inner elements. The faces of a $d$-polytope, with the empty face, form a diamond lattice of rank $d+1$ \cite[Theorem~2.7]{ziegler}.
 
@@ -521,9 +521,33 @@ $t_{i-1}$&$t_i$&$\mu_i$&$a_i$&$\pi_i$&$q_i^+$\\\midrule
 For part (b) take $z=0.215$ and the lower part of the table. Then $R<0.555502$ and $V<0.022337$. For $U\ge\log(\pi/2)$ the right side of \eqref{eq:final} exceeds $(2-R)\log\baseweak$ by more than $4\cdot10^{-7}$. This proves Theorem~\ref{thm:flags}, and with Theorem~\ref{thm:input} also Theorem~\ref{thm:main}.\qed
 
 \medskip
-The program \texttt{check/certificate.py} in the repository verifies every number in this section with rational arithmetic. Powers with rational exponents are compared after raising to integer powers, and logarithms are enclosed by partial sums of $2\sum_{i\ge0}s^{2i+1}/(2i+1)=\log\frac{1+s}{1-s}$ with an explicit tail. The same numbers are checked in Lean.
+The program \texttt{check/certificate.py} in the repository verifies the numerical bounds above with rational arithmetic. Powers with rational exponents are compared after raising to integer powers, and logarithms are enclosed by partial sums of $2\sum_{i\ge0}s^{2i+1}/(2i+1)=\log\frac{1+s}{1-s}$ with an explicit tail. Lean checks the tables independently.
 
-More steps hardly help. With $296$ steps in place of the eight above, Theorem~\ref{thm:main} and part (a) of Theorem~\ref{thm:flags} hold with $2.4028988$ in place of $\base$. The list is part of the Lean files and has been checked only there. If all tangent lines are used at once, the sequence of steps becomes the differential equation $\Phi(A'(t))=A(t)/t$. A floating-point solution, which is not part of any proof here, gives the limits $2.40290$ and $2.21309$ for the two bases.
+\subsection*{Reproducing the 296 steps}
+Theorem~\ref{thm:main} and Theorem~\ref{thm:flags}(a) hold with $B=2.4028988$ in place of $\base$. Here is how to check the longer calculation. The rows run from right to left, starting with
+\[
+ v_0=\tfrac12,\quad w_0=0.254809259636257833,
+ \quad u_* = 0.18924782,\; z_* = 0.148132770927746838
+\]
+where $(u_*,z_*)$ is the final pair. Each row consists of seven integers. Divide them all by $10^{18}$ to get $(u,v,w,z,a,\pi,\mu)$. Its job is to carry the bound $A(v)\le w+\delta$ to $A(u)\le z+\delta$ for \emph{every} $\delta\ge0$. The next row takes $(u,z)$ for its $(v,w)$.
+
+Check $0<u<v\le\tfrac12$, $0<\pi<1$, $a>0$, $\mu>0$, $\mu\ne1$, and check $\mu g+a$ against the tangent at $-\log\pi$ as in Table~\ref{tab:steps}. Put $x=(\mu-1)w+av$ and $y=(\mu-1)z+au$. The remaining tests are
+\[
+ 0<y\le x,\qquad
+ (\mu-1)\bigl[\log(v/u)-\mu\log(x/y)\bigr]\ge0.
+\]
+Indeed, with $q=(u/v)^{1/\mu}$ the last test says $qx\le y$ for $\mu>1$ and $qx\ge y$ for $\mu<1$. In both cases $qx/(\mu-1)\le y/(\mu-1)$. Apply \eqref{eq:line} and use $q\delta\le\delta$.
+
+Suppose $U\ge\log2$ and $\Lambda\le\log B$. The two endpoint checks are
+\[
+ 2\log2-\log B-2w_0>0,\qquad
+ \eta(2u_*)+2(w_0-z_*)-\log B>6\cdot10^{-11}.
+\]
+By \eqref{eq:L1} the first gives $\delta=A(\tfrac12)-w_0\ge0$. After the last row $A(u_*)\le z_*+\delta$, so \eqref{eq:L2} and the second check give $\Lambda>\log B$, a contradiction.
+
+In \href{https://github.com/macklpgr/symmetric-polytope-faces/tree/v1.1.0}{release v1.1.0} of the repository, run \texttt{python3 check/fine.py} to print the rows. The program chooses tangent points on a finer mesh where the curvature calls for shorter steps. Its decimal approximations only suggest integers. The program \texttt{check/certificate.py} reads the rows in \texttt{lean/Kalai/FineGrid.lean}, checks all the inequalities with rational intervals, and compares every integer with the regenerated list. Lean verifies the same list independently.
+
+If all tangents are used at once, the formal limiting equation is $\Phi(A'(t))=A(t)/t$. A floating-point solution suggests the bases $2.40290$ and $2.21309$. We use neither estimate.
 
 \section{What the number of flags cannot give}\label{sec:obstruction}
 
@@ -550,9 +574,9 @@ Let $(S,T)$ be a pair with the given sizes. The polynomial $\prod_{i\in S}(s-i)$
 
 For $i\in T$ let $\lambda_i=\bigl(G(i)\prod_{h\in T,h\ne i}(i-h)\bigr)^{-1}$. Then $\sum_{i\in T}\lambda_iB(x_i)=0$, since $\sum_{i\in T}i^e/\prod_{h\ne i}(i-h)=0$ for $e\le J-2$. Along $T$ the signs of $G(i)$ alternate and so do the signs of $\prod_{h\neq i}(i-h)$. Hence all $\lambda_i$ have the same sign. Any $J-1$ of the $J$ points $B(x_i)$, $i\in T$, are linearly independent, so up to a factor this is their only linear relation. It follows that these points are the vertices of a simplex in $\R^{J-1}$ and that $0$ is an interior point of it.
 
-Now let $T\subseteq X\subseteq\{1,\dots,2M\}$. Give the points with $i\in X\setminus T$ small positive weights and adjust the weights on $T$. This shows that $0$ is a convex combination of the points $B(x_i)$, $i\in X$, with only positive weights, so $B^{-1}(0)$ meets the relative interior of $\conv\{x_i:i\in X\}$. For $X=\{1,\dots,2M\}$ this gives $\dim P=r-(J-1)=d$. For $T\subseteq X\subseteq S$ the set $G_X=\conv\{x_i:i\in X\}$ is a face of $Q$, and $G_X\cap B^{-1}(0)$ is a face of $P$ of dimension $(|X|-1)-(J-1)=|X|-J$. The face $G_X$ is the smallest face of $Q$ that contains it. So each of the $(r-J)!=(d-1)!$ maximal chains from $T$ to $S$ gives a complete flag of $P$, if we add $P$ at the end. Flags from different pairs $(S,T)$ are different, because the first and the last proper face of the flag determine $T$ and $S$.
+Now let $T\subseteq X\subseteq\{1,\dots,2M\}$. Give each point with $i\in X\setminus T$ weight one. Express the negative of the sum of their images as a linear combination of the $B(x_i)$ for $i\in T$. Add a sufficiently large multiple of the positive relation on $T$ to make all coefficients positive, then normalize the weights. This shows that $0$ is a convex combination of the points $B(x_i)$, $i\in X$, with only positive weights, so $B^{-1}(0)$ meets the relative interior of $\conv\{x_i:i\in X\}$. For $X=\{1,\dots,2M\}$ this gives $\dim P=r-(J-1)=d$. For $T\subseteq X\subseteq S$ the set $G_X=\conv\{x_i:i\in X\}$ is a face of $Q$, and $G_X\cap B^{-1}(0)$ is a face of $P$ of dimension $(|X|-1)-(J-1)=|X|-J$. The face $G_X$ is the smallest face of $Q$ that contains it. So each of the $(r-J)!=(d-1)!$ maximal chains from $T$ to $S$ gives a complete flag of $P$, if we add $P$ at the end. Flags from different pairs $(S,T)$ are different, because the first and the last proper face of the flag determine $T$ and $S$.
 
-Finally, if a nonempty face $X$ of $P$ is given and $X'$ is the smallest face of $Q$ containing it, then $X=X'\cap B^{-1}(0)$. So $N(P)\le N(Q)$, and $N(Q)<2^{2M}$ since a face is determined by its vertices.
+Finally, if a nonempty face $X$ of $P$ is given and $X'$ is the smallest face of $Q$ containing it, then $X=X'\cap B^{-1}(0)$. Indeed $X'$ consists of the points $x\in Q$ for which an open segment from $x$ to some $y\in Q$ meets $X$, allowing $x=y$. This set is convex (use the same small positive coefficient of $x$ in two such combinations) and extreme (expand a convex combination for $x$). Every face containing $X$ contains it. If $B(x)=0$ we also have $B(y)=0$, so extremality in $P$ gives $x\in X$. Thus $N(P)\le N(Q)$, and $N(Q)<2^{2M}$ since a face is determined by its vertices.
 \end{proof}
 
 \subsection*{Counting the pairs}
@@ -566,55 +590,58 @@ The next state is $(p',1-j+b)$. We start in the state $(0,1)$, as if the last si
 
 \begin{table}[t]
 \centering\small
-\begin{tabular}{@{}ccccc@{\qquad}ccccc@{}}
+\begin{tabular}{@{}rcccrr@{\qquad}rcccrr@{}}
 \toprule
-state&next&$w$&$b$&prob.&state&next&$w$&$b$&prob.\\\midrule
-$00$&$01$&0&0&0.051&$01$&$11$&1&1&0.037\\
-$00$&$01$&2&0&0.771&$10$&$01$&1&0&0.222\\
-$00$&$11$&1&0&0.178&$10$&$11$&2&0&0.778\\
-$01$&$00$&0&0&0.033&$11$&$00$&1&0&0.142\\
-$01$&$00$&2&0&0.498&$11$&$01$&1&1&0.046\\
-$01$&$01$&2&1&0.318&$11$&$10$&2&0&0.494\\
-$01$&$10$&1&0&0.114&$11$&$11$&2&1&0.318\\
+$e$&from&to&$w$&mark&count&$e$&from&to&$w$&mark&count\\\midrule
+0&00&01&0&--&11\,098&8&01&11&1&2&12\,468\\
+1&00&01&2&--&167\,783&9&10&01&1&--&38\,404\\
+2&00&11&1&--&38\,736&10&10&11&2&--&134\,586\\
+3&01&00&0&--&11\,120&11&11&00&1&--&38\,684\\
+4&01&00&2&--&167\,813&12&11&01&1&1&12\,531\\
+5&01&01&2&1&53\,578&13&11&10&2&--&134\,575\\
+6&01&01&2&2&53\,579&14&11&11&2&1&43\,315\\
+7&01&10&1&--&38\,415&15&11&11&2&2&43\,315\\
 \bottomrule
 \end{tabular}
-\caption{A Markov chain on the states $(p,j)$, written $pj$.}\label{tab:chain}
+\caption{A circulation on the four states $pj$. The mark gives the position in the block belonging to $T$. A dash means $b=0$. The counts include the four reserved exits.}\label{tab:chain}
 \end{table}
 
-Consider the Markov chain of Table~\ref{tab:chain}. It is irreducible and aperiodic. For a transition $e$ let $\rho(e)$ be its probability and $\gamma(e)$ the number of choices of the element of $T$, so $\gamma(e)=2$ if $w=2$ and $b=1$, and $\gamma(e)=1$ otherwise. In the stationary chain let
+\subsection*{One million blocks}
+Table~\ref{tab:chain} specifies how often to take each edge. The incoming and outgoing counts agree at every state. The total length $M$, the sizes $r,J$ and their difference $k$ are
 \[
- \delta=\E(w-b),\qquad\kappa=\E\log\frac{\gamma}{\rho} .
+ M=1\,000\,000,\quad r=1\,776\,326,\quad J=218\,786,\quad k=r-J=1\,557\,540.
 \]
-The rational number $\delta$ is $1.557539\ldots$, and
-\begin{equation}\label{eq:chainnumbers}
- \kappa>\delta\log2,\qquad\frac{2\log 2}\delta<\log\baseob .
-\end{equation}
-Both are checked by \texttt{check/certificate.py}. Here $\kappa/\log2=1.557966\ldots$ and $4^{1/\delta}=2.435262\ldots$.
+For each state write a list of its exits, with repetitions as in the table. Reserve the last place in each list for an edge to $01$. In state order $00,01,10,11$ use edges $1,5,9,12$ respectively. Let $c_e$ be the count in the table diminished by one for each reserved edge, unchanged otherwise. The numbers of unreserved places are
+\[
+ (m_{00},m_{01},m_{10},m_{11})=(217616,336972,172989,272419).
+\]
 
-Let $\varepsilon>0$. By the ergodic theorem a path $e_1,\dots,e_M$ of the chain, started in $(0,1)$, satisfies with probability tending to $1$
+Order the unreserved exits in each list arbitrarily. Start at $01$ and each time take the next exit on the current list. We can get stuck only at $01$, since at any other current state we have used one more arrival than departure. Upon stopping, the unused counts are balanced. If any list still had an exit it would still have its last one, giving an unused arrival at $01$, where there are no unused departures. Thus the walk uses all the edges. Reading the edges of the walk by source recovers the four lists. This gives
 \[
- \Bigl|\frac1M\sum_i(w-b)(e_i)-\delta\Bigr|\le\varepsilon,\qquad
- \frac1M\sum_i\log\frac{\gamma(e_i)}{\rho(e_i)}\ge\kappa-\varepsilon ,
+ L=\frac{\prod_s m_s!}{\prod_e c_e!}
 \]
-and the averages of $w$ and $b$ are within $\varepsilon$ of their expectations, which lie strictly between $0$ and $2$. The path ends in $(0,1)$ with a probability that stays above a positive constant. So for some $\alpha>0$ and all large $M$ the paths with all these properties have total probability at least $\alpha$. The number of pairs $(S,T)$ they give is
-\[
- \sum\prod_i\gamma(e_i)\ \ge\ \sum\Bigl(\prod_i\rho(e_i)\Bigr)e^{(\kappa-\varepsilon)M}\ \ge\ \alpha\,e^{(\kappa-\varepsilon)M}.
-\]
-There are at most $(2M+1)^2$ possible sizes $(|S|,|T|)$. Hence for some sizes $(r,J)$ there are
-\[
- K\ \ge\ \frac{\alpha\,e^{(\kappa-\varepsilon)M}}{(2M+1)^2}
-\]
-pairs, where $|r-J-\delta M|\le\varepsilon M$. If $\varepsilon$ is small and $M$ large, the conditions of Lemma~\ref{lem:section} hold, since $\delta>1$. The dimension $d_M=r-J+1$ satisfies $|d_M-1-\delta M|\le\varepsilon M$, and by \eqref{eq:chainnumbers}
-\[
- W(P)\ \ge\ \frac K{d_M}\ \ge\ 2^{d_M}
-\]
-for small $\varepsilon$ and large $M$, while $N(P)<4^M$.
+different walks, all starting and ending at $01$, and hence $L$ distinct pairs.
 
-Finally let $d$ be any large integer. Take $M=\lfloor(d-1)/(\delta+\varepsilon)\rfloor$. Then $d_M\le d$, and $e=d-d_M$ is at most $2\varepsilon M+4$. The polytope $P\times[0,1]^e$ has dimension $d$. It satisfies $W\ge2^{d_M}2^e=2^d$ and $N<4^M3^e$. As $M\le d/(\delta+\varepsilon)$, the number $\frac1d\log N$ is at most $(2\log2+2\varepsilon\log3)/(\delta+\varepsilon)+O(1/d)$. By \eqref{eq:chainnumbers} this is below $\log\baseob$ if $\varepsilon$ is small and $d$ is large.\qed
+Only two strict inequalities are needed. Comparing $\log t$ with its integral between consecutive integers gives
+\[
+ t\log t-t\ \le\ \log(t!)\ \le\ (t+1)\log t-t+1\qquad(t\ge1).
+\]
+Use the lower estimate for each numerator and the upper for each denominator. The rational logarithm bounds of Section~\ref{sec:main}, applied in \texttt{check/certificate.py}, give
+\[
+ \log L-k\log2>100,\qquad k\log\baseob-M\log4>25.
+\]
+Lean checks positivity of both differences directly from the integer data.
+
+\subsection*{Every sufficiently large dimension}
+Write $d-1=nk+q$ with $0\le q<k$. Concatenate $n$ freely chosen walks and then append $q$ copies of edge~5. Each appended block adds two positions to $S$ and one to $T$. We have $L^n$ distinct pairs on $M'=nM+q$ blocks, of sizes $r'=nr+2q$ and $J'=nJ+q$. For $n\ge1$ we have $2\le J'<r'<2M'$ and $r'-J'=d-1\ge M'$. Lemma~\ref{lem:section} gives
+\[
+ F(P)\ge(d-1)!\,L^n,\qquad N(P)<4^{M'}.
+\]
+Since $d\le(n+1)k$ and $L/2^k>1$, eventually $(L/2^k)^n>(n+1)k\,2^k$, whence $L^n>d\,2^d$. Also $4^{M'}\le4^k(4^M)^n<\baseob^{nk}\le\baseob^d$ for all large $n$. Both estimates are uniform in $q$. This proves Theorem~\ref{thm:obstruction} using only sections of cyclic polytopes.\qed
 
 \section{The proof in Lean}\label{sec:lean}
 
-The repository \url{https://github.com/macklpgr/symmetric-polytope-faces} contains a proof of Theorems~\ref{thm:main}, \ref{thm:flags} and~\ref{thm:power} in Lean~4 with Mathlib. The file \texttt{Main.lean} states them with Mathlib notions only. A polytope is the convex hull of a finite set of points in a real normed space, a face is a convex extreme subset, and the numbers $N$ and $F$ are the cardinalities of the corresponding sets.
+The repository \url{https://github.com/macklpgr/symmetric-polytope-faces} contains a proof of Theorems~\ref{thm:main}--\ref{thm:obstruction} in Lean~4 with Mathlib. The file \texttt{Main.lean} states them with Mathlib notions only. A polytope is the convex hull of a finite set of points in a real normed space, a face is a convex extreme subset, and the numbers $N$ and $F$ are the cardinalities of the corresponding sets.
 
 \begin{center}\footnotesize
 \begin{tabular}{@{}ll@{}}
@@ -633,13 +660,18 @@ Lemma~\ref{lem:rec}, for each line&\texttt{Kalai.Grading.Realization.affine\_dow
 Section~\ref{sec:limit} and Lemma~\ref{lem:line}&\texttt{Kalai.Skew.model\_of\_vectors}, \texttt{Kalai.Skew.Model.extract}\\
 Table~\ref{tab:steps}&\texttt{Kalai.Skew.Model.sharp\_multi}, \texttt{weak\_multi}\\
 The list of $296$ steps&\texttt{Kalai.Skew.Fine.grid}, \texttt{Kalai.Skew.Fine.finish}\\
-The bases $2.4028988$&\texttt{symmetric\_polytope\_faces\_fine}, \texttt{faces\_of\_many\_flags\_fine}\\
+The base $2.4028988$&\texttt{symmetric\_polytope\_faces\_fine}, \texttt{faces\_of\_many\_flags\_fine}\\
+Theorem~\ref{thm:obstruction}&\texttt{flag\_count\_obstruction}, \texttt{Kalai.Section.obstruction}\\
+Section and flags&\texttt{Kalai.Section.section\_estimates}\\
+Table~\ref{tab:chain} and all large dimensions&\texttt{Kalai.Section.rich}, \texttt{Kalai.Section.abundant}\\
 \bottomrule
 \end{tabular}
 \end{center}
 
 \noindent
-In Theorem~\ref{thm:main} the center may be any point and the polytope may lie in a space of larger dimension. The theorem has no hypothesis about flags or volumes. The formal proof follows the text with small differences. It works with each line $\mu g+a$ instead of $\Phi$, and it takes limits along an ultrafilter. Lean does not cover Theorem~\ref{thm:obstruction}, the theorems of Kuperberg and Winter, or the remarks.
+In Theorem~\ref{thm:main} the center may be any point and the polytope may lie in a space of larger dimension. The theorem has no hypothesis about flags or volumes. The formal proof follows the text with small differences. It works with each line $\mu g+a$ instead of $\Phi$, and it takes limits along an ultrafilter. The theorems of Kuperberg and Winter and the numerical remarks on the differential equation are outside this formalization.
+
+For Theorem~\ref{thm:obstruction} the formal proof uses only the case of Lemma~\ref{lem:section} needed here. It counts a specified family of pairs with $r-J\ge M$ and first mark positive. It uses the parameters $1-i$ instead of $i$ and adds a constant coordinate $1$. This is an affine change of coordinates on the moment curve. A strict chain of $d$ nonempty proper faces together with the upper bound $\dim P\le d$ certifies the dimension and every rank at once. No symmetry condition enters this theorem.
 
 The proof of Theorem~\ref{thm:input} is Kitamura's \cite{kitamura}. We copied the 158 files it needs from his repository and 228 files of OpenAI's library \cite{mahler} on which it rests, and adapted 39 of these 386 files to a newer version of Mathlib. The changes are recorded in a patch. All theorems above depend only on the axioms \texttt{propext}, \texttt{Classical.choice} and \texttt{Quot.sound}.
 
@@ -647,7 +679,7 @@ The program \texttt{check/polytopes.py} tests the statements of Sections~\ref{se
 
 \section*{Contributions and use of AI}
 
-The mathematics was found and written by AI systems run by Mack Grenfell, who set the problem. GPT-6.3 Astra, working in Codex, found the inequalities, the constants and the polytopes of Section~\ref{sec:obstruction}, wrote the Lean proof and adapted Kitamura's. Claude Opus~5.6 checked the arguments again, rewrote the count in Section~\ref{sec:obstruction}, wrote this text and the programs in \texttt{check}, and rebuilt the Lean proof. No person has checked the proofs. The paper has not been peer reviewed. Lean has checked what is listed in Section~\ref{sec:lean}, and nothing else.
+The mathematics was found and written by AI systems run by Mack Grenfell, who set the problem. GPT-6.3 Astra, working in Codex, found the inequalities, the constants and the polytopes of Section~\ref{sec:obstruction}, wrote the Lean proof and adapted Kitamura's. Claude Opus~5.6 checked the arguments again, wrote the first edition and its tests, and rebuilt the Lean proof. In this revision OpenAI Codex replaced the probabilistic count with the finite argument of Section~\ref{sec:obstruction}, formalized that theorem and added the checks for both certificates. Other Codex agents checked the argument and the arithmetic. No person has checked the proofs. The paper has not been peer reviewed. Lean has checked what is listed in Section~\ref{sec:lean}, and nothing else.
 
 \begingroup\small
 \begin{thebibliography}{99}\raggedright
